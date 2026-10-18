@@ -70,15 +70,21 @@ enum rr_simulation_team_id
 {
     rr_simulation_team_id_mobs,
     rr_simulation_team_id_players,
-    rr_simulation_team_id_pvp
+    rr_simulation_team_id_pvp,
+    rr_simulation_team_id_hell,
 };
 
 #define is_same_team(team1, team2)                                             \
     (team1 == team2 ||                                                         \
      (team1 == rr_simulation_team_id_players &&                                \
-      team2 >= rr_simulation_team_id_pvp) ||                                   \
+      team2 >= rr_simulation_team_id_pvp &&                                    \
+      team2 < rr_simulation_team_id_hell) ||                                   \
      (team2 == rr_simulation_team_id_players &&                                \
-      team1 >= rr_simulation_team_id_pvp))
+      team1 >= rr_simulation_team_id_pvp &&                                    \
+      team1 < rr_simulation_team_id_hell))
+
+RR_SERVER_ONLY(uint8_t rr_relations_friendly(struct rr_simulation *, EntityIdx, EntityIdx);)
+
 
 struct rr_simulation
 {

@@ -87,6 +87,7 @@ EntityIdx rr_simulation_alloc_player(struct rr_simulation *this,
     rr_component_player_info_set_camera_y(player_info, physical->y);
     rr_component_player_info_set_flower_id(
         player_info, rr_simulation_get_entity_hash(this, flower_id));
+    player_info->crown_wear_cd = 50;
     return flower_id;
 }
 
@@ -122,7 +123,7 @@ EntityIdx rr_simulation_alloc_petal(struct rr_simulation *this, EntityIdx arena,
         rr_component_physical_set_radius(physical, 13);
     else if (id == rr_petal_id_rake)
         rr_component_physical_set_radius(physical, 75);
-    else if (id == rr_petal_id_stick)
+    else if (id == rr_petal_id_branch)
     {
         rr_component_physical_set_radius(physical, 10);
     }

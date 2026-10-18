@@ -25,6 +25,111 @@
 #include <Client/Simulation.h>
 #include <Shared/Crypto.h>
 
+static float map_feature_random_unit(uint64_t value)
+{
+    return (float)(value & 0xffff) / 65535.0f;
+}
+
+static void render_map_feature(struct rr_renderer *renderer, uint8_t biome,
+                               uint64_t seed, float x, float y,
+                               float grid_size)
+{
+    uint8_t feature = seed & 0xff;
+    float scale = 1.0f;
+    bool uses_672_canvas = false;
+
+    if (biome == rr_biome_id_garden)
+    {
+        if (feature < 10)
+        {
+            scale = grid_size / 1200.0f;
+            uses_672_canvas = true;
+        }
+        else if (feature < 132)
+            scale = grid_size / 1500.0f;
+        else
+            scale = grid_size / 1350.0f;
+    }
+    else if (biome == rr_biome_id_ocean)
+    {
+        if (feature < 18)
+        {
+            scale = grid_size / 1200.0f;
+            uses_672_canvas = true;
+        }
+        else
+            scale = grid_size / 1550.0f;
+    }
+    else
+        return;
+
+    uint64_t offset_seed = rr_get_hash(seed);
+    float offset_x = (map_feature_random_unit(offset_seed) - 0.5f) * grid_size * 0.45f;
+    float offset_y =
+        (map_feature_random_unit(offset_seed >> 16) - 0.5f) * grid_size * 0.45f;
+
+    struct rr_renderer_context_state state;
+    rr_renderer_context_state_init(renderer, &state);
+    rr_renderer_translate(renderer, x + offset_x, y + offset_y);
+    rr_renderer_rotate(renderer,
+                       (map_feature_random_unit(offset_seed >> 32) - 0.5f) * 0.30f);
+    rr_renderer_scale(renderer, scale);
+    }
+
+static void render_map_features(struct rr_renderer *renderer, uint8_t biome,
+                                uint32_t maze_dim, float maze_grid_size,
+                                double left_x, double top_y, double right_x,
+                                double bottom_y)
+{
+    const float cluster_size = 2048.0f;
+    const float prop_scale_size = 512.0f;
+
+    if (biome != rr_biome_id_garden && biome != rr_biome_id_ocean)
+        return;
+
+    int32_t first_x = (int32_t)floor(left_x / cluster_size);
+    int32_t first_y = (int32_t)floor(top_y / cluster_size);
+    int32_t last_x = (int32_t)ceil(right_x / cluster_size);
+    int32_t last_y = (int32_t)ceil(bottom_y / cluster_size);
+    float map_size = maze_dim * maze_grid_size;
+
+    for (int32_t y = first_y; y < last_y; ++y)
+    {
+        if (y < 0 || y * cluster_size >= map_size)
+            continue;
+
+        for (int32_t x = first_x; x < last_x; ++x)
+        {
+            if (x < 0 || x * cluster_size >= map_size)
+                continue;
+
+            uint64_t position = ((uint64_t)(uint32_t)y << 32) | (uint32_t)x;
+            uint64_t cluster_seed =
+                rr_get_hash(position ^ ((uint64_t)biome << 56));
+            uint32_t count = biome == rr_biome_id_garden
+                                 ? 3 + (cluster_seed & 3)
+                                 : 2 + (cluster_seed & 1);
+
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                uint64_t seed = rr_get_hash(cluster_seed +
+                                             (uint64_t)(i + 1) *
+                                                 0x9e3779b97f4a7c15ULL);
+                float x_pos = x * cluster_size +
+                              map_feature_random_unit(seed) * cluster_size;
+                float y_pos = y * cluster_size +
+                              map_feature_random_unit(seed >> 16) * cluster_size;
+
+                if (x_pos >= map_size || y_pos >= map_size)
+                    continue;
+
+                render_map_feature(renderer, biome, seed, x_pos, y_pos,
+                                   prop_scale_size);
+            }
+        }
+    }
+}
+
 void render_background(struct rr_component_player_info *player_info,
                        struct rr_game *this)
 {

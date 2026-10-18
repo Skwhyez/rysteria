@@ -211,18 +211,22 @@ extern struct rr_ui_element *rr_ui_secondary_loadout_button_init(uint8_t);
 
 extern struct rr_ui_element *rr_ui_rivet_container_init(struct rr_game *);
 extern struct rr_ui_element *rr_ui_account_container_init(struct rr_game *);
+extern struct rr_ui_element *rr_ui_changelog_container_init(struct rr_game *);
 
 extern struct rr_ui_element *rr_ui_inventory_toggle_button_init();
 extern struct rr_ui_element *rr_ui_settings_toggle_button_init();
 extern struct rr_ui_element *rr_ui_account_toggle_button_init();
+extern struct rr_ui_element *rr_ui_changelog_toggle_button_init();
 
 extern struct rr_ui_element *rr_ui_discord_toggle_button_init();
 extern struct rr_ui_element *rr_ui_github_toggle_button_init();
 extern struct rr_ui_element *rr_ui_gardn_toggle_button_init();
 
+extern struct rr_ui_element *rr_ui_drag_ghost_init(void);
 extern struct rr_ui_element *rr_ui_settings_container_init(struct rr_game *);
 extern struct rr_ui_element *rr_ui_squad_button_init();
 extern struct rr_ui_element *rr_ui_create_squad_button_init();
+
 extern struct rr_ui_element *rr_ui_create_squad_biome_button_init(char *, uint32_t, uint8_t);
 extern struct rr_ui_element *rr_ui_join_button_init();
 extern struct rr_ui_element *rr_ui_copy_squad_code_button_init();
@@ -251,9 +255,6 @@ extern struct rr_ui_element *rr_ui_dev_panel_container_init(struct rr_game *);
 
 extern struct rr_ui_element *rr_ui_fullscreen_toggle_button_init();
 
-/* added: changelog & credits ui externs */
-extern struct rr_ui_element *rr_ui_changelog_toggle_button_init();
-extern struct rr_ui_element *rr_ui_changelog_container_init();
 extern struct rr_ui_element *rr_ui_credits_container_init(struct rr_game *);
 
 extern struct rr_ui_element *rr_ui_biome_button_init(char *, uint32_t, uint8_t);

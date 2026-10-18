@@ -53,6 +53,9 @@ enum rr_serverbound_packet_header
     rr_serverbound_chat,
     rr_serverbound_chat_block,
     rr_serverbound_dev_cheat,
+    rr_serverbound_petal_swap_slots,
+    rr_serverbound_equip_petal,
+    rr_serverbound_unequip_petal,
 };
 
 enum rr_clientbound_packet_header
@@ -145,7 +148,7 @@ enum rr_petal_id
     rr_petal_id_golden_leaf, // 34
     rr_petal_id_missile,     // 35
     rr_petal_id_rake,        // 36
-    rr_petal_id_stick,       // 37
+    rr_petal_id_branch,      // 37
 
     //ocean
 
@@ -154,10 +157,14 @@ enum rr_petal_id
     rr_petal_id_square,      // 39
     rr_petal_id_mjolnir,     // 40
     rr_petal_id_moon,        // 41
-    rr_petal_id_branch,      // 42
+    rr_petal_id_stick,       // 42
+    rr_petal_id_hell_star,   // 43
+    rr_petal_id_crown,       // 44
+    rr_petal_id_totem,       // 45
+    rr_petal_id_crown_pharaoh, // 46
 
     //max
-    rr_petal_id_max,         // 43
+    rr_petal_id_max,         // 47
 };
 
 enum rr_mob_id
@@ -187,14 +194,19 @@ enum rr_mob_id
     rr_mob_id_lanternfly,         // 19
     rr_mob_id_pectinodon,         // 20
 
-    //ocean
-
     //miscellaneous
     rr_mob_id_square,             // 21
     rr_mob_id_sandstorm,          // 22
 
+    //ocean
+    rr_mob_id_kelp,               // 23
+    rr_mob_id_king_mackarel,      // 24
+    rr_mob_id_seagull,            // 25
+    rr_mob_id_sea_snail,          // 26
+    rr_mob_id_whirlpool,          // 27
+
     //max
-    rr_mob_id_max,                // 23
+    rr_mob_id_max,                // 28
 };
 
 struct rr_petal_base_stat_scale
@@ -251,6 +263,9 @@ struct rr_mob_rarity_scale
 };
 
 extern struct rr_petal_data RR_PETAL_DATA[rr_petal_id_max];
+extern float const RR_TOTEM_REGEN_RATES[rr_rarity_id_max];
+#define RR_TOTEM_MAX_STACKS (10)
+#define RR_TOTEM_TICKS_PER_STACK (375) // 15 seconds at 25 tps
 extern char const *RR_PETAL_NAMES[rr_petal_id_max];
 extern char const *RR_PETAL_DESCRIPTIONS[rr_petal_id_max];
 extern struct rr_mob_data RR_MOB_DATA[rr_mob_id_max];

@@ -104,13 +104,13 @@ void rr_component_petal_render(EntityIdx entity, struct rr_game *game,
         }
         else if (petal->id == rr_petal_id_meteor)
             particle->color = 0xffab3423;
-        else if (petal->id == rr_petal_id_stick)
+        else if (petal->id == rr_petal_id_branch)
         {
             particle->size = (3 + 2 * rr_frand()) * exotic_coeff * size_coeff;
             particle->color = rr_frand() > 0.30 ? 0xffbc0303 : rr_frand() > 0.55 ? 0xffce5d0b : 0xffd4cc08;
         }
     }
-    if (petal->id == rr_petal_id_stick)
+    if (petal->id == rr_petal_id_branch)
     {
         struct rr_particle_manager *particle_manager =
             petal->id != rr_petal_id_meteor
@@ -150,10 +150,24 @@ particle->y = physical->lerp_y - cosf(physical->angle) * dist;
 
     rr_renderer_scale(renderer, physical->radius / 10);
     uint8_t use_cache =
-        (((health->damage_animation < 0.1) | game->cache.low_performance_mode) &
-         1) &
+        ((health->damage_animation < 0.1) & 1) &
         (1 - game->cache.tint_petals);
-    if (petal->id != rr_petal_id_peas || petal->detached == 1)
+    if (petal->id == rr_petal_id_crown)
+    {
+        if (petal->detached == 1)
+        {
+            struct rr_component_relations *relations =
+                rr_simulation_get_relations(simulation, entity);
+            rr_renderer_draw_crown_petal(
+                renderer, relations->team >= rr_simulation_team_id_hell);
+        }
+    }
+        else if (petal->id == rr_petal_id_crown_pharaoh)
+    {
+        if (petal->detached == 1)
+            rr_renderer_draw_petal(renderer, petal->id, 0);
+    }
+    else if (petal->id != rr_petal_id_peas || petal->detached == 1)
         rr_renderer_draw_petal(renderer, petal->id, use_cache);
     else
         rr_renderer_draw_static_petal(renderer, petal->id, petal->rarity,

@@ -226,6 +226,41 @@ void rr_component_health_do_damage(struct rr_simulation *simulation,
         v = 0;
     float damage = this->health - v;
     rr_component_health_set_health(this, v);
+    if (v == 0 && rr_simulation_has_mob(simulation, this->parent_id))
+    {
+        struct rr_component_mob *killed_mob =
+            rr_simulation_get_mob(simulation, this->parent_id);
+        if (!killed_mob->player_spawned)
+        {
+            EntityHash killer_id =
+                rr_simulation_get_relations(simulation, from)->root_owner;
+            if (rr_simulation_entity_alive(simulation, killer_id) &&
+                rr_simulation_has_player_info(simulation, killer_id))
+            {
+                struct rr_component_player_info *killer =
+                    rr_simulation_get_player_info(simulation, killer_id);
+                for (uint8_t pos = 0; pos < RR_MAX_SLOT_COUNT; ++pos)
+                {
+                    if (killer->slots[pos].id != rr_petal_id_totem)
+                        continue;
+                    if (killer->totem_stacks[pos] >= RR_TOTEM_MAX_STACKS)
+                        continue;
+                    for (uint8_t i = 0; i < RR_TOTEM_MAX_STACKS; ++i)
+                    {
+                        if (killer->totem_stack_ticks[pos][i] == 0)
+                        {
+                            killer->totem_stack_ticks[pos][i] =
+                                RR_TOTEM_TICKS_PER_STACK;
+                            break;
+                        }
+                    }
+                    ++killer->totem_stacks[pos];
+                    rr_component_player_info_set_slot_stack(
+                        killer, pos, killer->totem_stacks[pos]);
+                }
+            }
+        }
+    }
     EntityHash p_info_id =
         rr_simulation_get_relations(simulation, from)->root_owner;
     if (!rr_simulation_entity_alive(simulation, p_info_id))

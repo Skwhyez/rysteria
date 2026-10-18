@@ -88,7 +88,8 @@ static void uranium_damage(EntityIdx target, void *_captures)
         mob->id != rr_mob_id_fern &&
         mob->id != rr_mob_id_tree &&
         mob->id != rr_mob_id_meteor &&
-        mob->id != rr_mob_id_square)
+        mob->id != rr_mob_id_square &&
+        mob->id != rr_mob_id_kelp)
     {
         ai->ai_type = rr_ai_type_aggro;
         if (ai->aggro_range < radius + target_physical->radius)
@@ -245,10 +246,18 @@ static void system_flower_petal_movement_logic(
     struct rr_component_petal *petal = rr_simulation_get_petal(simulation, id);
     struct rr_component_physical *physical =
         rr_simulation_get_physical(simulation, id);
-    struct rr_component_relations *relations =
-        rr_simulation_get_relations(simulation, id);
     struct rr_component_physical *flower_physical =
         rr_simulation_get_physical(simulation, player_info->flower_id);
+    if (petal->id == rr_petal_id_crown ||
+        petal->id == rr_petal_id_crown_pharaoh)
+    {
+        struct rr_vector head_point;
+        head_point.x = flower_physical->x - physical->x;
+        head_point.y = flower_physical->y - 30.0f - physical->y;
+        rr_vector_scale(&head_point, 0.5f);
+        rr_vector_add(&physical->acceleration, &head_point);
+        return;
+    }
     struct rr_component_physical *center_physical = flower_physical;
     if (player_info->moon_nest != RR_NULL_ENTITY &&
         petal->id != rr_petal_id_moon &&
@@ -357,6 +366,8 @@ static void system_flower_petal_movement_logic(
             }
             else
             {
+                struct rr_component_relations *relations = rr_simulation_get_relations(simulation, player_info->flower_id);
+
                 for (uint32_t i = 0; i < simulation->flower_count; ++i)
                 {
                     EntityIdx potential = simulation->flower_vector[i];
@@ -446,6 +457,8 @@ static void system_flower_petal_movement_logic(
         }
         case rr_petal_id_seed:
         {
+            struct rr_component_relations *relations = rr_simulation_get_relations(simulation, player_info->flower_id);
+
             EntityIdx closest_target = RR_NULL_ENTITY;
             float closest_dist = 200;
             for (uint32_t i = 0; i < simulation->flower_count; ++i)
@@ -498,6 +511,8 @@ static void system_flower_petal_movement_logic(
         }
         case rr_petal_id_mint:
         {
+            struct rr_component_relations *relations = rr_simulation_get_relations(simulation, player_info->flower_id);
+
             EntityIdx mob_to_heal = rr_simulation_find_nearest_friend(
                 simulation, id, 150, NULL, is_mob_and_damaged);
             if (mob_to_heal == RR_NULL_ENTITY)
@@ -592,6 +607,7 @@ static void system_flower_petal_movement_logic(
                 EntityIdx target = simulation->flower_vector[i];
                 struct rr_component_relations *target_relations =
                     rr_simulation_get_relations(simulation, target);
+                struct rr_component_relations *relations = rr_simulation_get_relations(simulation, player_info->flower_id);
                 if (is_same_team(relations->team, target_relations->team))
                     continue;
                 struct rr_component_player_info *target_player_info =
@@ -735,6 +751,9 @@ static void petal_modifiers(struct rr_simulation *simulation,
     float fov_bonus = 0;
     uint8_t crest_count = 0;
     uint8_t third_eye_count = 0;
+    uint8_t crown_count = 0;
+    uint8_t crown_rarity = 0;
+    uint8_t crown_pharaoh_count = 0;
     for (uint64_t outer = 0; outer < player_info->slot_count; ++outer)
     {
         struct rr_component_player_info_petal_slot *slot =
@@ -767,8 +786,12 @@ static void petal_modifiers(struct rr_simulation *simulation,
         else if (data->id == rr_petal_id_crest)
         {
             ++crest_count;
-            fov_bonus += (1 / (1 - 0.1 * slot->rarity) - 1) *
-                             crest_diminish_factor;
+            float raw_bonus;
+            if (slot->rarity <= 6)
+                raw_bonus = (1 / (1 - 0.1 * slot->rarity) - 1);
+            else
+                raw_bonus = 2.333333f + (slot->rarity - 7) * 0.5f;
+            fov_bonus += raw_bonus * crest_diminish_factor;
             crest_diminish_factor *= 0.5;
         }
         else if (data->id == rr_petal_id_droplet)
@@ -781,6 +804,14 @@ static void petal_modifiers(struct rr_simulation *simulation,
                     third_eye_diminish_factor;
             third_eye_diminish_factor *= 0.5;
         }
+        else if (data->id == rr_petal_id_crown)
+        {
+            ++crown_count;
+            if (slot->rarity > crown_rarity)
+                crown_rarity = slot->rarity;
+        }
+        else if (data->id == rr_petal_id_crown_pharaoh)
+            ++crown_pharaoh_count;
         else if (data->id == rr_petal_id_bone)
         {
             health->damage_reduction_ratio += 0.04 * (slot->rarity + 1) *
@@ -805,6 +836,11 @@ static void petal_modifiers(struct rr_simulation *simulation,
     }
     rr_component_flower_set_crest_count(flower, crest_count);
     rr_component_flower_set_third_eye_count(flower, third_eye_count);
+    rr_component_flower_set_crown_count(
+        flower, player_info->crown_wear_cd == 0 ? crown_count : 0);
+    rr_component_flower_set_crown_rarity(
+        flower, player_info->crown_wear_cd == 0 ? crown_rarity : 0);
+    rr_component_flower_set_crown_pharaoh_count(flower, crown_pharaoh_count);
     player_info->global_rotation +=
         to_rotate * ((rot_count % 3) ? (rot_count % 3 == 2) ? 0 : -1 : 1);
     rr_component_player_info_set_camera_fov(
@@ -823,7 +859,7 @@ system_egg_hatching_logic(struct rr_simulation *simulation,
         return;
     rr_simulation_request_entity_deletion(simulation, p_petal->entity_hash);
     uint8_t m_id, m_rar;
-        if (petal->id == rr_petal_id_egg)
+    if (petal->id == rr_petal_id_egg)
     {
         m_id = rr_mob_id_trex;
         m_rar = petal->rarity >= 1 ? petal->rarity - 1 : 0;
@@ -838,7 +874,7 @@ system_egg_hatching_logic(struct rr_simulation *simulation,
         m_id = rr_mob_id_square;
         m_rar = petal->rarity >= 1 ? petal->rarity : 0;
     }
-    else if (petal->id == rr_petal_id_branch)
+    else if (petal->id == rr_petal_id_stick)
     {
         m_id = rr_mob_id_sandstorm;
         m_rar = petal->rarity >= 1 ? petal->rarity - 1 : 0;
@@ -864,12 +900,22 @@ system_egg_hatching_logic(struct rr_simulation *simulation,
     }
     rr_component_mob_set_player_spawned(
         rr_simulation_get_mob(simulation, mob_id), 1);
+    
+    if (player_info->hell_form)
+    {
+        struct rr_component_health *mob_health =
+            rr_simulation_get_health(simulation, mob_id);
+        mob_health->max_health *= 1.1f;
+        mob_health->health *= 1.1f;
+        mob_health->damage *= 1.1f;
+    }
 }
 
 static void
 system_nest_egg_choosing_logic(struct rr_simulation *simulation,
                                struct rr_component_player_info *player_info,
                                EntityHash id)
+
 {
     struct rr_component_relations *relations =
         rr_simulation_get_relations(simulation, id);
@@ -956,9 +1002,265 @@ static void system_nest_egg_movement_logic(struct rr_simulation *simulation,
     rr_vector_scale(&chase_vector, 0.25);
     rr_vector_add(&physical->acceleration, &chase_vector);
 }
+struct hell_transform_captures
+{
+    struct rr_simulation *simulation;
+    EntityHash player_hash;
+    uint8_t hell_team;
+};
 
-static void rr_system_petal_reload_foreach_function(EntityIdx id,
-                                                    void *simulation)
+static void hell_transform_entity(EntityIdx entity, void *_captures)
+{
+    struct hell_transform_captures *captures = _captures;
+    struct rr_simulation *simulation = captures->simulation;
+    if (!rr_simulation_has_relations(simulation, entity))
+        return;
+    struct rr_component_relations *relations =
+        rr_simulation_get_relations(simulation, entity);
+    if (relations->root_owner != captures->player_hash)
+        return;
+    rr_component_relations_set_team(relations, captures->hell_team);
+    if (rr_simulation_has_mob(simulation, entity) &&
+        rr_simulation_get_mob(simulation, entity)->player_spawned)
+    {
+        struct rr_component_health *health =
+            rr_simulation_get_health(simulation, entity);
+        health->max_health *= 1.1f;
+        health->health *= 1.1f;
+        health->damage *= 1.1f;
+    }
+}
+
+static void system_hell_transform(struct rr_simulation *simulation,
+                                  struct rr_component_player_info *player_info)
+{
+    player_info->hell_form = 1;
+    player_info->hell_ticks = 0;
+    struct rr_component_relations *flower_relations =
+        rr_simulation_get_relations(simulation, player_info->flower_id);
+    rr_component_relations_set_team(
+        flower_relations,
+        rr_simulation_team_id_hell + player_info->squad);
+    struct hell_transform_captures captures = {
+        simulation,
+        rr_simulation_get_entity_hash(simulation, player_info->parent_id),
+        (uint8_t)(rr_simulation_team_id_hell + player_info->squad),
+    };
+    rr_simulation_for_each_entity(simulation, &captures,
+                                  hell_transform_entity);
+}
+
+static void
+system_crown_aura(struct rr_simulation *simulation,
+                  struct rr_component_player_info *target)
+{
+    struct rr_component_physical *target_physical =
+        rr_simulation_get_physical(simulation, target->flower_id);
+    EntityIdx crown_holders[RR_MAX_SLOT_COUNT];
+    uint8_t crown_rarities[RR_MAX_SLOT_COUNT];
+    uint8_t crown_count = 0;
+    uint8_t best_rarity = 0;
+    for (uint64_t i = 0; i < simulation->player_info_count; ++i)
+    {
+        EntityIdx pid = simulation->player_info_vector[i];
+        struct rr_component_player_info *holder =
+            rr_simulation_get_player_info(simulation, pid);
+        if (!rr_simulation_entity_alive(simulation, holder->flower_id) ||
+            is_dead_flower(simulation, holder->flower_id))
+            continue;
+        uint8_t holder_crown = 0;
+        for (uint64_t s = 0; s < holder->slot_count; ++s)
+            if (holder->slots[s].id == rr_petal_id_crown &&
+                holder->slots[s].rarity > holder_crown)
+                holder_crown = holder->slots[s].rarity;
+        if (holder_crown == 0)
+            continue;
+        if (holder->hell_form)
+        {
+            if (holder->squad != target->squad)
+                continue;
+        }
+        else if (target->hell_form)
+            continue;
+        struct rr_component_physical *holder_physical =
+            rr_simulation_get_physical(simulation, holder->flower_id);
+        struct rr_vector delta;
+        delta.x = holder_physical->x - target_physical->x;
+        delta.y = holder_physical->y - target_physical->y;
+        float range = 225.0f + 50.0f * (float)holder_crown;
+        if (rr_vector_magnitude_cmp(&delta, range) == 1)
+            continue;
+        if (crown_count < RR_MAX_SLOT_COUNT)
+        {
+            crown_holders[crown_count] = holder->flower_id;
+            crown_rarities[crown_count] = holder_crown;
+            ++crown_count;
+        }
+        if (holder_crown > best_rarity)
+            best_rarity = holder_crown;
+    }
+    float crown_reload_speed = 0;
+    if (best_rarity > 0)
+    {
+        float reload_bonus = 0.04f * (float)(best_rarity + 1);
+        if (reload_bonus > 0.5f)
+            reload_bonus = 0.5f;
+        crown_reload_speed = reload_bonus;
+        target->modifiers.reload_speed += reload_bonus;
+        target_physical->acceleration_scale +=
+            0.03f + 0.015f * (float)best_rarity;
+    }
+    for (uint8_t i = 0; i < RR_MAX_SLOT_COUNT; ++i)
+    {
+        struct rr_crown_bonus_slot *slot = &target->crown_bonus[i];
+        uint8_t want_rarity = i < crown_count && crown_rarities[i] > 0
+                                  ? (uint8_t)(crown_rarities[i] - 1)
+                                  : 0;
+        struct rr_petal_data const *data = &RR_PETAL_DATA[rr_petal_id_basic];
+        if (i < crown_count)
+        {
+            if (slot->entity != RR_NULL_ENTITY &&
+                rr_simulation_entity_alive(simulation, slot->entity))
+            {
+                struct rr_component_petal *petal =
+                    rr_simulation_get_petal(simulation, slot->entity);
+                if (petal->rarity != want_rarity || petal->id != slot->id)
+                {
+                    rr_simulation_request_entity_deletion(simulation,
+                                                          slot->entity);
+                    slot->entity = RR_NULL_ENTITY;
+                }
+            }
+            else if (slot->entity != RR_NULL_ENTITY)
+            {
+                slot->entity = RR_NULL_ENTITY;
+                slot->cooldown = 100;
+            }
+            else if (slot->cooldown > 0)
+                --slot->cooldown;
+            else
+            {
+                EntityIdx entity = rr_simulation_alloc_petal(
+                    simulation, target->arena, target_physical->x,
+                    target_physical->y, data->id, want_rarity,
+                    (EntityIdx)crown_holders[i]);
+                slot->entity = rr_simulation_get_entity_hash(simulation,
+                                                             entity);
+                slot->source = rr_simulation_get_entity_hash(
+                    simulation, (EntityIdx)crown_holders[i]);
+                slot->id = data->id;
+                slot->rarity = want_rarity;
+                struct rr_component_petal *petal =
+                    rr_simulation_get_petal(simulation, entity);
+                petal->bind_target = target->flower_id;
+                petal->bind_pos.x =
+                    rr_frand() * M_PI * 2.0f + (float)(i % 3) * 2.094395f;
+                petal->bind_pos.y = 60.0f;
+                petal->spin_ccw = 1;
+            }
+        }
+        else if (slot->entity != RR_NULL_ENTITY)
+        {
+            if (rr_simulation_entity_alive(simulation, slot->entity))
+                rr_simulation_request_entity_deletion(simulation,
+                                                      slot->entity);
+            slot->entity = RR_NULL_ENTITY;
+            slot->cooldown = 0;
+        }
+    }
+    for (uint8_t i = 0; i < RR_MAX_SLOT_COUNT; ++i)
+    {
+        struct rr_crown_bonus_slot *slot = &target->crown_bonus[i];
+        if (slot->entity == RR_NULL_ENTITY ||
+            !rr_simulation_entity_alive(simulation, slot->entity))
+            continue;
+        struct rr_component_petal *petal =
+            rr_simulation_get_petal(simulation, slot->entity);
+        struct rr_component_physical *physical =
+            rr_simulation_get_physical(simulation, slot->entity);
+        float curr_angle = target->global_rotation + petal->bind_pos.x;
+        float holding_radius = 50 + target_physical->radius;
+        if (target->input & 1 && !petal->no_rotation)
+            holding_radius = 125 + target_physical->radius +
+                             target->modifiers.petal_extension;
+        else if (target->input & 2)
+            holding_radius = 20 + target_physical->radius;
+        struct rr_vector orbit;
+        rr_vector_from_polar(&orbit, holding_radius, curr_angle);
+        struct rr_vector point;
+        point.x = target_physical->x + orbit.x - physical->x;
+        point.y = target_physical->y + orbit.y - physical->y;
+        rr_vector_scale(&point, 0.5f);
+        rr_vector_add(&physical->acceleration, &point);
+    }
+    rr_component_player_info_set_crown_reload_speed(target, crown_reload_speed);
+}
+
+static void
+system_crown_pharaoh_summon(struct rr_simulation *simulation,
+                            struct rr_component_player_info *player_info)
+{
+    // Feature disabled: Base struct definitions are missing in this codebase branch
+    return;
+}
+
+static float rr_totem_regen_rate(uint8_t rarity)
+{
+    if (rarity >= rr_rarity_id_max)
+        rarity = rr_rarity_id_max - 1;
+    return RR_TOTEM_REGEN_RATES[rarity];
+}
+
+static void system_totem_regen(struct rr_simulation *simulation,
+                               struct rr_component_player_info *player_info)
+{
+    if (!rr_simulation_entity_alive(simulation, player_info->flower_id) ||
+        is_dead_flower(simulation, player_info->flower_id))
+        return;
+    struct rr_component_health *health =
+        rr_simulation_get_health(simulation, player_info->flower_id);
+    float regen = 0;
+    for (uint8_t pos = 0; pos < player_info->slot_count &&
+                        pos < RR_MAX_SLOT_COUNT; ++pos)
+    {
+        if (player_info->slots[pos].id != rr_petal_id_totem)
+            continue;
+        uint8_t active = 0;
+        for (uint8_t i = 0; i < RR_TOTEM_MAX_STACKS; ++i)
+        {
+            if (player_info->totem_stack_ticks[pos][i] > 0)
+            {
+                --player_info->totem_stack_ticks[pos][i];
+                if (player_info->totem_stack_ticks[pos][i] > 0)
+                    ++active;
+            }
+        }
+        if (active != player_info->totem_stacks[pos])
+        {
+            player_info->totem_stacks[pos] = active;
+            rr_component_player_info_set_slot_stack(player_info, pos, active);
+        }
+        if (active > 0)
+            regen += active * rr_totem_regen_rate(player_info->slots[pos].rarity);
+    }
+    if (regen > 0)
+    {
+        float tick_heal = regen / 25.0f;
+        if (health->health < health->max_health)
+        {
+            float max_heal = health->max_health - health->health;
+            if (tick_heal > max_heal)
+                tick_heal = max_heal;
+            rr_component_health_set_health(health, health->health + tick_heal);
+            health->gradually_healed += tick_heal;
+            health->gradually_healed_ticks = 1;
+        }
+    }
+}
+
+static void
+rr_system_petal_reload_foreach_function(EntityIdx id,
+                                                     void *simulation)
 {
     struct rr_component_player_info *player_info =
         rr_simulation_get_player_info(simulation, id);
@@ -966,12 +1268,62 @@ static void rr_system_petal_reload_foreach_function(EntityIdx id,
         player_info, RR_BASE_FOV / player_info->client->dev_cheats.fov_percent);
     if (!rr_simulation_entity_alive(simulation, player_info->flower_id) ||
         is_dead_flower(simulation, player_info->flower_id))
+    {
+        for (uint8_t clear_i = 0; clear_i < RR_MAX_SLOT_COUNT * 3; ++clear_i)
+        {
+            struct rr_crown_bonus_slot *clear_slot =
+                &player_info->crown_bonus[clear_i];
+            if (clear_slot->entity != RR_NULL_ENTITY &&
+                rr_simulation_entity_alive(simulation, clear_slot->entity))
+                rr_simulation_request_entity_deletion(simulation,
+                                                      clear_slot->entity);
+            clear_slot->entity = RR_NULL_ENTITY;
+            clear_slot->cooldown = 0;
+        }
         return;
+    }
+    if (!player_info->hell_form)
+    {
+        uint8_t has_hell_star = 0;
+        uint8_t hell_star_rarity = 0;
+        for (uint64_t outer = 0; outer < player_info->slot_count; ++outer)
+        {
+            if (player_info->slots[outer].id == rr_petal_id_hell_star)
+            {
+                has_hell_star = 1;
+                hell_star_rarity = player_info->slots[outer].rarity;
+                break;
+            }
+        }
+        if (has_hell_star)
+        {
+            if (player_info->hell_ticks == 0)
+                player_info->hell_ticks =
+                    (uint16_t)(375.0f * powf(0.85f,
+                        hell_star_rarity - rr_rarity_id_legendary));
+            else
+            {
+                --player_info->hell_ticks;
+                if (player_info->hell_ticks == 0)
+                    system_hell_transform(simulation, player_info);
+            }
+        }
+        else
+            player_info->hell_ticks = 0;
+    }
+    
     struct rr_component_physical *flower_physical =
         rr_simulation_get_physical(simulation, player_info->flower_id);
+    if (player_info->crown_wear_cd > 0)
+        --player_info->crown_wear_cd;
+        
     petal_modifiers(simulation, player_info);
+    system_crown_aura(simulation, player_info);
+    system_crown_pharaoh_summon(simulation, player_info);
+    system_totem_regen(simulation, player_info);
     uint32_t rotation_pos = 0;
     uint8_t has_bubble = 0;
+
 
     player_info->moon_nest = RR_NULL_ENTITY;
     for (uint64_t outer_m = 0; outer_m < player_info->slot_count; ++outer_m)
@@ -1047,9 +1399,9 @@ static void rr_system_petal_reload_foreach_function(EntityIdx id,
                     petal->p_petal = p_petal;
                     if (data->id == rr_petal_id_meteor) system_egg_hatching_logic(simulation, player_info, p_petal);
                     if (data->id == rr_petal_id_square) system_egg_hatching_logic(simulation, player_info, p_petal);
-                    if (data->id == rr_petal_id_branch) system_egg_hatching_logic(simulation, player_info, p_petal);
+                    if (data->id == rr_petal_id_stick) system_egg_hatching_logic(simulation, player_info, p_petal);
                 }
-                if (data->id == rr_petal_id_meteor || data->id == rr_petal_id_square || data->id == rr_petal_id_branch)
+                if (data->id == rr_petal_id_meteor || data->id == rr_petal_id_square || data->id == rr_petal_id_stick)
                 {
                     if (--clump_count == 0)
                         --rotation_pos;
@@ -1096,7 +1448,7 @@ static void rr_system_petal_reload_foreach_function(EntityIdx id,
                     simulation, p_petal->entity_hash, player_info,
                     rotation_pos - 1, outer, inner, data);
                 }
-                if (data->id == rr_petal_id_branch)
+                if (data->id == rr_petal_id_stick)
                 {
                     if (rr_simulation_has_petal(simulation, p_petal->entity_hash))
                         system_egg_hatching_logic(simulation, player_info, p_petal);

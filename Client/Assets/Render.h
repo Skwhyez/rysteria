@@ -133,6 +133,10 @@ void rr_seagull_body_draw(struct rr_renderer *);
 void rr_sea_snail_body_draw(struct rr_renderer *);
 void rr_sea_snail_head_draw(struct rr_renderer *);
 
+void rr_whirlpool_outer_draw(struct rr_renderer *);
+void rr_whirlpool_middle_draw(struct rr_renderer *);
+void rr_whirlpool_inner_draw(struct rr_renderer *);
+
 void rr_hc_tile_1_draw(struct rr_renderer *);
 void rr_hc_tile_2_draw(struct rr_renderer *);
 void rr_hc_tile_3_draw(struct rr_renderer *);
@@ -148,3 +152,5 @@ void rr_oc_tile_3_draw(struct rr_renderer *);
 void rr_prop_fern_draw(struct rr_renderer *);
 void rr_prop_moss_draw(struct rr_renderer *);
 void rr_prop_water_lettuce_draw(struct rr_renderer *);
+
+void rr_petal_crown_draw(struct rr_renderer *);

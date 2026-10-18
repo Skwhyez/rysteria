@@ -68,6 +68,85 @@ void tick_ai_default(EntityIdx entity, struct rr_simulation *simulation,
         break;
     }
 }
+void tick_ai_dakotaraptor(EntityIdx entity, struct rr_simulation *simulation,
+                     float speed)
+{
+    struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
+    struct rr_component_physical *physical =
+        rr_simulation_get_physical(simulation, entity);
+    if (ai->ai_type == rr_ai_type_none)
+        return;
+    if (should_aggro(simulation, ai))
+    {
+        ai->ai_state = rr_ai_state_attacking;
+        ai->ticks_until_next_action = 25;
+    }
+
+    switch (ai->ai_state)
+    {
+    case rr_ai_state_idle:
+        tick_idle(entity, simulation);
+        break;
+
+    case rr_ai_state_idle_moving:
+        tick_idle_move_default(entity, simulation);
+        break;
+    case rr_ai_state_attacking:
+    {
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        // struct rr_vector prediction = predict(delta, physical2->velocity, 4);
+        float target_angle = rr_vector_theta(&delta);
+
+        rr_component_physical_set_angle(
+            physical, rr_angle_lerp(physical->angle, target_angle, 0.4));
+
+        rr_vector_from_polar(&accel, speed, physical->angle);
+        rr_vector_add(&physical->acceleration, &accel);
+        if (ai->ticks_until_next_action == 0)
+        {
+            if (rr_simulation_get_mob(simulation, entity)->rarity >=
+                rr_rarity_id_exotic && ai->ticks_until_next_action == 0){
+                ai->ticks_until_next_action = 50;
+                ai->ai_state = rr_ai_state_exotic_special;
+                } else {
+                ai->ticks_until_next_action = 50;
+                }
+        }        break;
+    }
+    case rr_ai_state_exotic_special:
+    {
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        // struct rr_vector prediction = predict(delta, physical2->velocity, 4);
+        float target_angle = rr_vector_theta(&delta);
+
+        rr_component_physical_set_angle(
+            physical, rr_angle_lerp(physical->angle, target_angle, 0.4));
+
+        rr_vector_from_polar(&accel, speed * 1.5, physical->angle);
+        rr_vector_add(&physical->acceleration, &accel);
+        if (ai->ticks_until_next_action == 0)
+        {
+            ai->ai_state = rr_ai_state_attacking;
+            ai->ticks_until_next_action = 300;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
 
 void tick_ai_triceratops(EntityIdx entity, struct rr_simulation *simulation)
 {
@@ -587,7 +666,464 @@ void tick_ai_meteor(EntityIdx entity, struct rr_simulation *simulation)
     }
 }
 
+
 void tick_ai_quetzalcoaltus(EntityIdx entity, struct rr_simulation *simulation)
+{
+
+
+    struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
+    struct rr_component_physical *physical =
+        rr_simulation_get_physical(simulation, entity);
+
+    if (should_aggro(simulation, ai))
+        ai->ai_state = rr_ai_state_attacking;
+    physical->knockback_scale = 1;
+    switch (ai->ai_state)
+    {
+    case rr_ai_state_idle:
+        tick_idle(entity, simulation);
+        break;
+    case rr_ai_state_idle_moving:
+        tick_idle_move_default(entity, simulation);
+        break;
+    case rr_ai_state_attacking:
+    {
+        physical->knockback_scale = 10;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        rr_component_physical_set_angle(physical, rr_vector_theta(&delta));
+        if (ai->ticks_until_next_action == 0)
+        {
+            if (rr_frand() < 0.05 && rr_simulation_get_mob(simulation, entity)->rarity >=
+                                rr_rarity_id_exotic)
+            {
+                ai->ai_state = rr_ai_state_exotic_special;
+                ai->ticks_until_next_action = 50;
+            } else {
+                ai->ticks_until_next_action = 20;
+                rr_vector_from_polar(&delta, RR_PLAYER_SPEED * 18, physical->angle);
+                rr_vector_add(&physical->acceleration, &delta);
+            }
+
+        }
+        break;
+    }
+    case rr_ai_state_exotic_special:
+    {
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        rr_component_physical_set_angle(physical, rr_vector_theta(&delta));
+        if (ai->ticks_until_next_action == 0)
+        {
+            ai->ticks_until_next_action = 20;
+            physical->knockback_scale = 125;
+            rr_vector_from_polar(&delta, RR_PLAYER_SPEED * 54, physical->angle);
+            rr_vector_add(&physical->acceleration, &delta);
+            ai->ai_state = rr_ai_state_attacking;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void tick_ai_hornet(EntityIdx entity, struct rr_simulation *simulation)
+{
+    struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
+    struct rr_component_physical *physical =
+        rr_simulation_get_physical(simulation, entity);
+
+    if (should_aggro(simulation, ai))
+        ai->ai_state = rr_ai_state_attacking;
+
+    switch (ai->ai_state)
+    {
+    case rr_ai_state_idle:
+        tick_idle(entity, simulation);
+        break;
+    case rr_ai_state_idle_moving:
+        tick_idle_move_default(entity, simulation);
+        break;
+    case rr_ai_state_attacking:
+    {
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        struct rr_vector prediction =
+            predict(delta, physical2->velocity,
+                    (ai->has_prediction ||
+                     rr_simulation_get_mob(simulation, entity)->rarity >=
+                         rr_rarity_id_exotic) *
+                        35); // make this less op
+        rr_component_physical_set_angle(physical, rr_vector_theta(&prediction));
+        if (rr_vector_magnitude_cmp(&delta, 500) == 1)
+        {
+            struct rr_vector accel;
+            rr_vector_from_polar(&accel, RR_PLAYER_SPEED * 1.25, physical->angle);
+            rr_vector_add(&physical->acceleration, &accel);
+        }
+        if (ai->ticks_until_next_action == 0)
+        {
+            if (rr_simulation_get_mob(simulation, entity)->rarity >=
+                    rr_rarity_id_exotic &&
+                rr_frand() < 0.1)
+            {
+                ai->ai_state = rr_ai_state_exotic_special;
+                ai->ticks_until_next_action = 1;
+                break;
+            }
+
+            int missile_angle_offset = -15;
+            int missile_angle_offset_modifier = 15;
+            for (int i = 0; i < 3; i++) {
+                struct rr_component_mob *mob =
+                    rr_simulation_get_mob(simulation, entity);
+                float missile_angle =
+                    physical->angle + missile_angle_offset * M_PI / 180.0f;
+                struct rr_vector spawn_offset;
+                rr_vector_from_polar(&spawn_offset, -30.0f, missile_angle);
+
+                // spawn a missile in a spread centered on the hornet's facing direction
+                EntityIdx petal_id = rr_simulation_alloc_petal(
+                    simulation, physical->arena,
+                    physical->x + spawn_offset.x,
+                    physical->y + spawn_offset.y,
+                    rr_petal_id_missile, mob->rarity, mob->parent_id);
+                struct rr_component_physical *physical2 =
+                    rr_simulation_get_physical(simulation, petal_id);
+                struct rr_component_health *health =
+                    rr_simulation_get_health(simulation, petal_id);
+                rr_component_physical_set_angle(physical2, missile_angle);
+                rr_component_physical_set_radius(
+                    physical2, 7.5 * RR_MOB_RARITY_SCALING[mob->rarity].radius);
+                physical2->friction = 0.75f;
+                physical2->mass = 5.0f;
+                physical2->knockback_scale = 2.5f * (mob->rarity + 1);
+                physical2->bearing_angle = missile_angle;
+                rr_vector_from_polar(&physical2->velocity, 100, missile_angle);
+                rr_component_petal_set_detached(
+                    rr_simulation_get_petal(simulation, petal_id), 1);
+                rr_component_health_set_max_health(
+                    health, 1 * RR_MOB_RARITY_SCALING[mob->rarity].health);
+                rr_component_health_set_health(health, health->max_health);
+                health->damage = 15 * RR_MOB_RARITY_SCALING[mob->rarity].damage;
+                rr_simulation_get_petal(simulation, petal_id)->effect_delay = 25;
+                struct rr_vector recoil;
+                rr_vector_from_polar(&recoil, -5, physical->angle); // recoil
+                rr_vector_add(&physical->acceleration, &recoil);
+                missile_angle_offset += missile_angle_offset_modifier;
+            }
+            ai->ticks_until_next_action = 50;
+        }
+        break;
+    }
+    case rr_ai_state_exotic_special:
+    {
+if (ai->ticks_until_next_action == 0)
+        {
+
+            int missile_angle_offset = 360 / 12 * -1;
+            int missile_angle_offset_modifier = 360 / 12;
+            for (int i = 0; i < 12; i++) {
+                struct rr_component_mob *mob =
+                    rr_simulation_get_mob(simulation, entity);
+                float missile_angle =
+                    physical->angle + missile_angle_offset * M_PI / 180.0f;
+                struct rr_vector spawn_offset;
+                rr_vector_from_polar(&spawn_offset, -60.0f, missile_angle);
+                EntityIdx petal_id = rr_simulation_alloc_petal(
+                    simulation, physical->arena,
+                    physical->x + spawn_offset.x,
+                    physical->y + spawn_offset.y,
+                    rr_petal_id_missile, mob->rarity, mob->parent_id);
+                struct rr_component_physical *physical2 =
+                    rr_simulation_get_physical(simulation, petal_id);
+                struct rr_component_health *health =
+                    rr_simulation_get_health(simulation, petal_id);
+                rr_component_physical_set_angle(physical2, missile_angle);
+                rr_component_physical_set_radius(
+                    physical2, 7.5 * RR_MOB_RARITY_SCALING[mob->rarity].radius);
+                physical2->friction = 0.75f;
+                physical2->mass = 5.0f;
+                physical2->knockback_scale = 2.5f * (mob->rarity + 1);
+                physical2->bearing_angle = missile_angle;
+                rr_vector_from_polar(&physical2->velocity, 100, missile_angle);
+                rr_component_petal_set_detached(
+                    rr_simulation_get_petal(simulation, petal_id), 1);
+                rr_component_health_set_max_health(
+                    health, 1 * RR_MOB_RARITY_SCALING[mob->rarity].health);
+                rr_component_health_set_health(health, health->max_health);
+                health->damage = 15 * RR_MOB_RARITY_SCALING[mob->rarity].damage;
+                rr_simulation_get_petal(simulation, petal_id)->effect_delay = 25;
+                struct rr_vector recoil;
+                rr_vector_from_polar(&recoil, 0, physical->angle); // recoil
+                rr_vector_add(&physical->acceleration, &recoil);
+                missile_angle_offset += missile_angle_offset_modifier;
+            }
+            ai->ai_state = rr_ai_state_attacking;
+            ai->ticks_until_next_action = 50;
+        }
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
+void tick_ai_dragonfly(EntityIdx entity, struct rr_simulation *simulation)
+{
+    struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
+    struct rr_component_physical *physical =
+        rr_simulation_get_physical(simulation, entity);
+    if (should_aggro(simulation, ai))
+    {
+        ai->ai_state = rr_ai_state_attacking;
+        ai->ticks_until_next_action = 10;
+    }
+    physical->knockback_scale = 1;
+
+    switch (ai->ai_state)
+    {
+    case rr_ai_state_idle:
+        tick_idle(entity, simulation);
+        break;
+
+    case rr_ai_state_idle_moving:
+        tick_idle_move_default(entity, simulation);
+        break;
+    case rr_ai_state_attacking:
+    {
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        // struct rr_vector prediction = predict(delta, physical2->velocity, 4);
+        float target_angle = rr_vector_theta(&delta);
+
+        rr_component_physical_set_angle(physical, target_angle);
+
+        rr_vector_from_polar(&accel, RR_PLAYER_SPEED * 1.4, physical->angle);
+        rr_vector_add(&physical->acceleration, &accel);
+        ai->ticks_until_next_action = 10;
+        if (rr_vector_magnitude_cmp(&delta, 22 + physical->radius) == -1)
+        {
+            ai->ai_state = (rr_simulation_get_mob(simulation, entity)->rarity >=
+                                rr_rarity_id_exotic &&
+                            rr_frand() < 1)
+                               ? rr_ai_state_exotic_special
+                               : rr_ai_state_charging;
+            ai->ticks_until_next_action = 5;
+        }
+        break;
+    }
+    case rr_ai_state_charging:
+    {
+        physical->knockback_scale = 1;
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        float target_angle = rr_vector_theta(&delta);
+
+        rr_component_physical_set_angle(physical, target_angle);
+
+        rr_vector_from_polar(&accel, RR_PLAYER_SPEED * 1.6, physical->angle);
+        rr_vector_add(&physical->acceleration, &accel);
+        if (ai->ticks_until_next_action == 0)
+        {
+            ai->ticks_until_next_action = 10;
+            ai->ai_state = rr_ai_state_attacking;
+        }
+        break;
+    }
+    case rr_ai_state_exotic_special:
+    {
+        physical->knockback_scale = -15;
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        float target_angle = rr_vector_theta(&delta);
+
+        rr_component_physical_set_angle(physical, target_angle + M_PI);
+
+        rr_vector_from_polar(&accel, RR_PLAYER_SPEED * 5.0, physical->angle);
+        rr_vector_add(&physical->acceleration, &accel);
+        if (ai->ticks_until_next_action == 0)
+        {
+            ai->ticks_until_next_action = 10;
+            ai->ai_state = rr_ai_state_attacking;
+        }
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void tick_ai_honeybee(EntityIdx entity, struct rr_simulation *simulation)
+{
+    struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
+    struct rr_component_physical *physical =
+        rr_simulation_get_physical(simulation, entity);
+
+    if (should_aggro(simulation, ai))
+    {
+        ai->ai_state = rr_ai_state_attacking;
+        ai->ticks_until_next_action = -1;
+    }
+
+    switch (ai->ai_state)
+    {
+    case rr_ai_state_idle:
+        tick_idle(entity, simulation);
+        break;
+
+    case rr_ai_state_idle_moving:
+        tick_idle_move_default(entity, simulation);
+        break;
+    case rr_ai_state_attacking:
+    {
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        if (rr_simulation_get_mob(simulation, entity)->rarity >=
+                rr_rarity_id_unusual ||
+            rr_simulation_has_petal(simulation, ai->target_entity) ||
+            ai->ai_type == rr_ai_type_aggro)
+            physical->bearing_angle = rr_vector_theta(&delta);
+        else
+            physical->bearing_angle = rr_vector_theta(&delta) + M_PI;
+
+        tick_idle_move_sinusoid(entity, simulation, RR_PLAYER_SPEED * 1.5);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void tick_ai_pectinodon(EntityIdx entity,
+                                      struct rr_simulation *simulation)
+{
+    struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
+    struct rr_component_physical *physical =
+        rr_simulation_get_physical(simulation, entity);
+
+    if (should_aggro(simulation, ai))
+    {
+        ai->ai_state = rr_ai_state_attacking;
+        ai->ticks_until_next_action = -1;
+    }
+
+    switch (ai->ai_state)
+    {
+    case rr_ai_state_idle:
+        tick_idle(entity, simulation);
+        break;
+
+    case rr_ai_state_idle_moving:
+        tick_idle_move_default(entity, simulation);
+        break;
+    case rr_ai_state_waiting_to_attack:
+    {
+        if (ai->ticks_until_next_action == 0)
+        {
+            ai->ai_state = rr_ai_state_attacking;
+            ai->ticks_until_next_action = 2;
+        }
+
+        if (ai->target_entity == RR_NULL_ENTITY)
+        {
+            ai->ai_state = rr_ai_state_idle_moving;
+            ai->ticks_until_next_action = 25;
+            break;
+        }
+
+        struct rr_vector accel;
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, ai->target_entity);
+
+        struct rr_vector delta = {physical2->x, physical2->y};
+        struct rr_vector target_pos = {physical->x, physical->y};
+        rr_vector_sub(&delta, &target_pos);
+        float dist = rr_vector_get_magnitude(&delta) - physical->radius - physical2->radius;
+        rr_component_physical_set_angle(physical, rr_vector_theta(&delta));
+        if (dist > 300)
+        {
+            rr_vector_from_polar(&physical->acceleration, RR_PLAYER_SPEED * 0.9, physical->angle);
+        }
+        else if (dist < 200)
+        {
+            rr_vector_from_polar(&physical->acceleration, RR_PLAYER_SPEED * 0.75, M_PI + physical->angle);
+            ++ai->ticks_until_next_action;
+        }
+        break;
+    }
+    case rr_ai_state_attacking:
+    {
+        struct rr_component_mob *mob =
+            rr_simulation_get_mob(simulation, entity);
+        EntityIdx petal_id = rr_simulation_alloc_petal(
+            simulation, physical->arena, physical->x, physical->y,
+            rr_petal_id_branch, mob->rarity, mob->parent_id);
+        struct rr_component_physical *physical2 =
+            rr_simulation_get_physical(simulation, petal_id);
+        struct rr_component_health *health =
+            rr_simulation_get_health(simulation, petal_id);
+        rr_component_physical_set_angle(physical2, rr_frand() * 2 * M_PI);
+        rr_component_physical_set_radius(
+            physical2, 10 * RR_MOB_RARITY_SCALING[mob->rarity].radius);
+        physical2->friction = (rr_simulation_get_mob(simulation, entity)->rarity >= rr_rarity_id_mythic) ? 0.87f : 0.8f;
+        physical2->mass = 10 * (mob->rarity + 1);
+        physical2->bearing_angle = physical->angle;
+        rr_vector_from_polar(&physical2->velocity, 150, physical->angle);
+        rr_component_petal_set_detached(
+            rr_simulation_get_petal(simulation, petal_id), 1);
+        rr_component_health_set_max_health(
+            health, 3 * RR_MOB_RARITY_SCALING[mob->rarity].health);
+        rr_component_health_set_health(health, health->max_health);
+
+        health->damage = 1 * RR_MOB_RARITY_SCALING[mob->rarity].damage;
+        health->secondary_damage = 0.5 * RR_MOB_RARITY_SCALING[mob->rarity].damage;
+        rr_simulation_get_petal(simulation, petal_id)->effect_delay = 50;
+
+        ai->ai_state = rr_ai_state_waiting_to_attack;
+        ai->ticks_until_next_action = 50;
+
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+void tick_ai_lanternfly(EntityIdx entity, struct rr_simulation *simulation)
 {
     struct rr_component_ai *ai = rr_simulation_get_ai(simulation, entity);
     struct rr_component_physical *physical =
@@ -607,7 +1143,7 @@ void tick_ai_quetzalcoaltus(EntityIdx entity, struct rr_simulation *simulation)
         break;
     case rr_ai_state_attacking:
     {
-        physical->knockback_scale = 10;
+        physical->knockback_scale = -5;
         struct rr_component_physical *physical2 =
             rr_simulation_get_physical(simulation, ai->target_entity);
 
@@ -615,11 +1151,16 @@ void tick_ai_quetzalcoaltus(EntityIdx entity, struct rr_simulation *simulation)
         struct rr_vector target_pos = {physical->x, physical->y};
         rr_vector_sub(&delta, &target_pos);
         rr_component_physical_set_angle(physical, rr_vector_theta(&delta));
+        if (ai->ticks_until_next_action == 1)
+        {
+            rr_vector_from_polar(&delta, RR_PLAYER_SPEED * 20, physical->angle);
+            rr_vector_add(&physical->acceleration, &delta);
+        }
         if (ai->ticks_until_next_action == 0)
         {
-            ai->ticks_until_next_action = 20;
+            ai->ticks_until_next_action = 2;
 
-            rr_vector_from_polar(&delta, RR_PLAYER_SPEED * 18, physical->angle);
+            rr_vector_from_polar(&delta, RR_PLAYER_SPEED * -19, physical->angle);
             rr_vector_add(&physical->acceleration, &delta);
         }
         break;

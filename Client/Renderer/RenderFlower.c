@@ -32,16 +32,24 @@ void rr_component_flower_render(EntityIdx entity, struct rr_game *game,
     struct rr_component_flower *flower =
         rr_simulation_get_flower(simulation, entity);
     struct rr_renderer_context_state state;
-    rr_renderer_add_color_filter(
-        renderer, 0xffff0000,
-        0.5 * rr_simulation_get_health(simulation, entity)->damage_animation);
+    uint8_t is_hell =
+        rr_simulation_get_relations(simulation, entity)->team >=
+        rr_simulation_team_id_hell;
     rr_renderer_set_global_alpha(renderer, (1 - physical->deletion_animation) *
                                                renderer->state.global_alpha);
     rr_renderer_scale(renderer, 1 + physical->deletion_animation * 0.5);
     rr_renderer_scale(renderer, physical->radius / 25);
     rr_renderer_rotate(renderer, physical->lerp_angle);
-    rr_renderer_set_stroke(renderer, 0xffcfbb50);
-    rr_renderer_set_fill(renderer, 0xffffe763);
+    if (is_hell)
+    {
+        rr_renderer_set_stroke(renderer, 0xff8B1312);
+        rr_renderer_set_fill(renderer, 0xffAD1617);
+    }
+    else
+    {
+        rr_renderer_set_stroke(renderer, 0xffcfbb50);
+        rr_renderer_set_fill(renderer, 0xffffe763);
+    }
     rr_renderer_set_line_width(renderer, 3);
     rr_renderer_begin_path(renderer);
     rr_renderer_arc(renderer, 0, 0, 25);
@@ -143,4 +151,25 @@ void rr_component_flower_render(EntityIdx entity, struct rr_game *game,
             rr_renderer_context_state_free(renderer, &state);
         }
     }
+    if (flower->crown_count)
+    {
+        rr_renderer_context_state_init(renderer, &state);
+        rr_renderer_translate(renderer, 0, -36);
+        rr_renderer_scale2(renderer, 1, flower->crown_count);
+        rr_renderer_translate(renderer, 0, 10);
+        rr_renderer_scale(renderer, 0.9);
+        rr_renderer_draw_crown_petal(renderer, is_hell);
+        rr_renderer_context_state_free(renderer, &state);
+    }
+    if (flower->crown_pharaoh_count)
+    {
+        rr_renderer_context_state_init(renderer, &state);
+        rr_renderer_translate(renderer, 0, -36);
+        rr_renderer_scale2(renderer, 1, flower->crown_pharaoh_count);
+        rr_renderer_translate(renderer, 0, 10);
+        rr_renderer_rotate(renderer, 90.0f * (float)M_PI / 180.0f);
+        rr_renderer_scale(renderer, 1.0);
+        rr_renderer_context_state_free(renderer, &state);
+    }
 }
+

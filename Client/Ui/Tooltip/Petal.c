@@ -65,6 +65,7 @@ static void get_cooldown(struct rr_ui_element *this, struct rr_game *game)
                 if (game->player_info->slots[i].id == rr_petal_id_berry)
                     reload_speed += 0.02 *
                                     (game->player_info->slots[i].rarity + 1);
+            reload_speed += game->player_info->crown_reload_speed;
         }
         else
         {
@@ -157,7 +158,7 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
         rr_sprintf(hp, RR_MOB_DATA[rr_mob_id_meteor].health * RR_MOB_RARITY_SCALING[rarity >= 1 ? rarity - 1 : 0].health);
     else if (id == rr_petal_id_square)
         rr_sprintf(hp, RR_MOB_DATA[rr_mob_id_square].health * RR_MOB_RARITY_SCALING[rarity >= 1 ? rarity : 0].health);
-    else if (id == rr_petal_id_branch)
+    else if (id == rr_petal_id_stick)
         rr_sprintf(hp, RR_MOB_DATA[rr_mob_id_sandstorm].health * RR_MOB_RARITY_SCALING[rarity >= 1 ? rarity : 0].health);
     else
         rr_sprintf(hp, RR_PETAL_DATA[id].health * RR_PETAL_DATA[id].scale[rarity].health);
@@ -168,7 +169,7 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
         rr_sprintf(dmg, RR_MOB_DATA[rr_mob_id_trex].damage * RR_MOB_RARITY_SCALING[rarity >= 1 ? rarity - 1 : 0].damage);
     else if (id == rr_petal_id_square)
         rr_sprintf(dmg, RR_MOB_DATA[rr_mob_id_square].damage * RR_MOB_RARITY_SCALING[rarity >= 1 ? rarity : 0].damage);
-    else if (id == rr_petal_id_branch)
+    else if (id == rr_petal_id_stick)
         rr_sprintf(dmg, RR_MOB_DATA[rr_mob_id_sandstorm].damage * RR_MOB_RARITY_SCALING[rarity >= 1 ? rarity : 0].damage);  
     else
         rr_sprintf(dmg, RR_PETAL_DATA[id].damage * RR_PETAL_DATA[id].scale[rarity].damage / RR_PETAL_DATA[id].count[rarity]);
@@ -210,7 +211,8 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
     data->data = tooltip_data;
 
     if (id != rr_petal_id_crest && id != rr_petal_id_third_eye &&
-        id != rr_petal_id_lightning && id != rr_petal_id_fireball)
+        id != rr_petal_id_lightning && id != rr_petal_id_fireball &&
+        id != rr_petal_id_crown_pharaoh)
         rr_ui_container_add_element(
             this,
             rr_ui_set_justify(rr_ui_h_container_init(
@@ -218,19 +220,20 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
                                   rr_ui_text_init("Health: ", 12, 0xff44ff44),
                                   rr_ui_text_init(hp, 12, 0xffffffff), NULL),
                               -1, 0));
-    if (id != rr_petal_id_shell &&
+   if (id != rr_petal_id_shell &&
         id != rr_petal_id_crest &&
         id != rr_petal_id_third_eye &&
         id != rr_petal_id_meat &&
-        id != rr_petal_id_ruby)
-    {
-        uint32_t dmg_color = (id == rr_petal_id_lightning || id == rr_petal_id_mjolnir)
-            ? 0xffccccfc : 0xffff4444;
-        rr_ui_container_add_element(
-            this,
-            rr_ui_set_justify(rr_ui_h_container_init(
+        id != rr_petal_id_ruby &&
+        id != rr_petal_id_crown_pharaoh)
+        {
+            uint32_t dmg_color = (id == rr_petal_id_lightning || id == rr_petal_id_mjolnir)
+                ? 0xffccccfc : 0xffff4444;
+            rr_ui_container_add_element(
+                this,
+                rr_ui_set_justify(rr_ui_h_container_init(
                                   rr_ui_container_init(), 0, 0,
-                                  rr_ui_text_init("Damage: ", 12, 0xffff4444),
+                                  rr_ui_text_init("Damage: ", 12, dmg_color),
                                   rr_ui_text_init(dmg, 12, 0xffffffff), NULL),
                               -1, 0));
     }
@@ -606,7 +609,7 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
                                   rr_ui_text_init(extra, 12, 0xffffffff), NULL),
                               -1, 0));
     }
-    else if (id == rr_petal_id_stick)
+    else if (id == rr_petal_id_branch)
     {
         char *extra_poison = malloc((sizeof *extra_poison) * 8);
         float burn_damage;
@@ -663,7 +666,7 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
                           rr_ui_text_init(" Square", 12, 0xffffffff), NULL),
                       -1, 0));
     }
-    else if (id == rr_petal_id_branch)
+    else if (id == rr_petal_id_stick)
     {
         rr_ui_container_add_element(
             this, rr_ui_set_justify(
@@ -676,6 +679,57 @@ struct rr_ui_element *rr_ui_petal_tooltip_init(uint8_t id, uint8_t rarity)
                               RR_RARITY_COLORS[rarity >= 1 ? rarity - 1 : 0]),
                           rr_ui_text_init(" Sandstorm", 12, 0xffffffff), NULL),
                       -1, 0));
+    }
+    else if (id == rr_petal_id_crown)
+    {
+        char *extra = malloc((sizeof *extra) * 16);
+        rr_sprintf(extra, 225.0f + 50.0f * (float)rarity);
+        rr_ui_container_add_element(
+            this, rr_ui_set_justify(
+                      rr_ui_h_container_init(
+                          rr_ui_container_init(), 0, 0,
+                          rr_ui_text_init("Crown range: ", 12, 0xffe38329),
+                          rr_ui_text_init(extra, 12, 0xffffffff), NULL),
+                      -1, 0));
+        extra = malloc((sizeof *extra) * 16);
+        sprintf(extra, "+%.0f%%", 0.04f * (float)(rarity + 1) * 100);
+        rr_ui_container_add_element(
+            this, rr_ui_set_justify(
+                      rr_ui_h_container_init(
+                          rr_ui_container_init(), 0, 0,
+                          rr_ui_text_init("Petal reload speed: ", 12, 0xff12bef1),
+                          rr_ui_text_init(extra, 12, 0xffffffff), NULL),
+                      -1, 0));
+        extra = malloc((sizeof *extra) * 16);
+        sprintf(extra, "+%.1f%%", (0.03f + 0.015f * (float)rarity) * 100);
+        rr_ui_container_add_element(
+            this, rr_ui_set_justify(
+                      rr_ui_h_container_init(
+                          rr_ui_container_init(), 0, 0,
+                          rr_ui_text_init("Movement speed: ", 12, 0xff44ffdd),
+                          rr_ui_text_init(extra, 12, 0xffffffff), NULL),
+                      -1, 0));
+    }
+    else if (id == rr_petal_id_totem)
+    {
+        char *extra = malloc((sizeof *extra) * 16);
+        sprintf(extra, "%.1f/s", RR_TOTEM_REGEN_RATES[rarity]);
+        rr_ui_container_add_element(
+            this,
+            rr_ui_set_justify(rr_ui_h_container_init(
+                                  rr_ui_container_init(), 0, 0,
+                                  rr_ui_text_init("Heal: ", 12, 0xffffff44),
+                                  rr_ui_text_init(extra, 12, 0xffffffff), NULL),
+                              -1, 0));
+        extra = malloc((sizeof *extra) * 16);
+        sprintf(extra, "15s");
+        rr_ui_container_add_element(
+            this,
+            rr_ui_set_justify(rr_ui_h_container_init(
+                                  rr_ui_container_init(), 0, 0,
+                                  rr_ui_text_init("Duration: ", 12, 0xff44ff44),
+                                  rr_ui_text_init(extra, 12, 0xffffffff), NULL),
+                              -1, 0));
     }
     return this;
 }
