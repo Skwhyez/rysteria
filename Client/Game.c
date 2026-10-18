@@ -1,3 +1,4 @@
+...
 // Copyright (C) 2024 Paul Johnson
 // Copyright (C) 2024-2025 Maxim Nesterov
 
@@ -490,11 +491,15 @@ void rr_game_init(struct rr_game *this)
                                 rr_ui_join_button_init(),
                                 NULL
                             ),
+                            /*
+                            rr_ui_h_container_init(rr_ui_container_init(), 0, 10,
+                                rr_ui_biome_button_init("Hell Creek", 0xffff0000, 0),
+                                rr_ui_biome_button_init("Ocean", 0xffcdb423, 1),
+                                NULL
+                            ),
+                            */
                             rr_ui_set_justify(
-                                rr_ui_h_container_init(rr_ui_container_init(), 0, 10,
-                                rr_ui_create_squad_biome_button_init("Hell Creek", 0xff8B4513, rr_biome_id_hell_creek),
-                                rr_ui_create_squad_biome_button_init("Garden", 0xff228B22, rr_biome_id_garden),
-                                rr_ui_create_squad_biome_button_init("Ocean", 0xff0077be, rr_biome_id_ocean),
+                                rr_ui_h_container_init(rr_ui_container_init(), 0, 10, 
                                 rr_ui_create_squad_button_init(),
                                 rr_ui_squad_button_init(),
                                 NULL
@@ -853,6 +858,7 @@ void rr_game_websocket_on_event_function(enum rr_websocket_event_type type,
             rr_particle_manager_clear(&this->default_particle_manager);
             rr_particle_manager_clear(&this->foreground_particle_manager);
         }
+        memset(&this->crafting_data, 0, sizeof this->crafting_data);
         this->simulation_ready = 0;
         this->socket.recieved_first_packet = 0;
         break;
@@ -960,6 +966,9 @@ void rr_game_websocket_on_event_function(enum rr_websocket_event_type type,
                                       this->squad.squad_members[i].nickname, 16,
                                       "nickname");
                 proto_bug_read_string(&encoder,
+                                      this->squad.squad_members[i].role, 16,
+                                      "role");
+                proto_bug_read_string(&encoder,
                                       this->squad.squad_members[i].uuid, 37,
                                       "uuid");
                 proto_bug_read_string(&encoder,
@@ -985,8 +994,8 @@ void rr_game_websocket_on_event_function(enum rr_websocket_event_type type,
                                   "squad code");
             // this->is_dev =
             //     this->squad.squad_members[this->squad.squad_pos].is_dev;
-            this->afk = proto_bug_read_uint8(&encoder, "afk");
-            if (this->afk)
+            this->afk_ticks = proto_bug_read_varuint(&encoder, "afk_ticks");
+            if (this->afk_ticks > RR_AFK_WARNING)
                 proto_bug_read_string(&encoder, this->afk_challenge, 7,
                                       "afk_challenge");
             if (proto_bug_read_uint8(&encoder, "in game") == 1)
@@ -1095,6 +1104,9 @@ void rr_game_websocket_on_event_function(enum rr_websocket_event_type type,
                     proto_bug_read_string(&encoder,
                                           squad->squad_members[i].nickname, 16,
                                           "nickname");
+                    proto_bug_read_string(&encoder,
+                                          squad->squad_members[i].role, 16,
+                                          "role");
                     proto_bug_read_string(&encoder,
                                           squad->squad_members[i].uuid, 37,
                                           "uuid");
@@ -1483,7 +1495,6 @@ void rr_write_dev_cheat_packets(struct rr_game *this, uint8_t force)
     cheat_flags |= this->dev_cheats.no_wall_collision << 3;
     cheat_flags |= this->dev_cheats.no_collision << 4;
     cheat_flags |= this->dev_cheats.no_grid_influence << 5;
-    cheat_flags |= this->dev_cheats.no_drop << 6;
     if (force || cheat_flags != this->dev_cheats.flags_last_tick)
     {
         this->dev_cheats.flags_last_tick = cheat_flags;
@@ -1698,11 +1709,17 @@ void rr_game_tick(struct rr_game *this, float delta)
                 rr_renderer_translate(this->renderer, newLeftX + GRID_SIZE / 2,
                                       currY + GRID_SIZE / 2);
                 rr_renderer_scale(this->renderer, (GRID_SIZE + 2) / 256);
+<<<<<<< HEAD
                 if (this->selected_biome == rr_biome_id_hell_creek)
                     rr_renderer_draw_tile_hell_creek(this->renderer,
                                                      tile_index);
                 else if (this->selected_biome == rr_biome_id_ocean)
                     rr_renderer_draw_tile_ocean(this->renderer, tile_index);
+=======
+                if (this->selected_biome == 0)
+                    rr_renderer_draw_tile_hell_creek(this->renderer,
+                                                     tile_index);
+>>>>>>> 15633e40f4b5cc45d5251bbf2c6e28f1f9f09e85
                 else
                     rr_renderer_draw_tile_garden(this->renderer, tile_index);
                 rr_renderer_context_state_free(this->renderer, &state);
@@ -1876,7 +1893,7 @@ void rr_game_tick(struct rr_game *this, float delta)
     }
     if (this->cache.hide_ui && this->simulation_ready)
         this->menu_open = 0;
-    if (!this->block_fov_adjustment)
+    if (!this->block_fov_adjustment && this->player_info != NULL)
         this->player_info->fov_adjustment =
             rr_fclamp(this->player_info->fov_adjustment -
             this->input_data->scroll_delta * 0.001, 0, 1);

@@ -1,3 +1,16 @@
+<<<<<<< HEAD
+=======
+*** Begin Patch
+*** Update File: Client/Ui/TitleScreen/Squad.c
+@@
+             proto_bug_write_uint8(&encoder2, rr_serverbound_squad_join,
+                                   "header");
+-            proto_bug_write_uint8(&encoder2, 2, "join type");
++            proto_bug_write_uint8(&encoder2, 2, "join type");
++            /* send chosen biome for the squad */
++            proto_bug_write_uint8(&encoder2, game->selected_biome, "biome");
+*** End Patch
+>>>>>>> 15633e40f4b5cc45d5251bbf2c6e28f1f9f09e85
 // Copyright (C) 2024 Paul Johnson
 // Copyright (C) 2024-2025 Maxim Nesterov
 
@@ -52,7 +65,11 @@ void render_flower(struct rr_ui_element *element, struct rr_game *game)
 {
     struct rr_renderer *renderer = game->renderer;
     struct squad_flower_metadata *data = element->data;
+<<<<<<< HEAD
     if (data->member->is_dev)
+=======
+    if (data->member->is_dev || data->member->role[0])
+>>>>>>> 15633e40f4b5cc45d5251bbf2c6e28f1f9f09e85
         rr_renderer_rotate(renderer, -M_PI);
     rr_renderer_scale(renderer, renderer->scale);
     rr_renderer_set_stroke(renderer, 0xffcfbb50);
@@ -817,6 +834,7 @@ rr_ui_squad_toggle_buttons_container_init(struct rr_game *game)
         NULL
     );
 }
+<<<<<<< HEAD
 
 static void biome_button_animate(struct rr_ui_element *this,
                                  struct rr_game *game)
@@ -842,3 +860,5 @@ struct rr_ui_element *rr_ui_create_squad_biome_button_init(char *text,
     ((struct rr_ui_labeled_button_metadata *)this->data)->biome = biome;
     return this;
 }
+=======
+>>>>>>> 15633e40f4b5cc45d5251bbf2c6e28f1f9f09e85
