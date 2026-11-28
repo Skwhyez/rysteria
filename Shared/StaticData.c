@@ -365,10 +365,15 @@ char const *RR_RARITY_NAMES[rr_rarity_id_max] = {
     "Common",    "Unusual", "Rare",   "Epic",
     "Legendary", "Mythic",  "Exotic", "Ancient"};
 
+#ifdef PVP
+uint64_t RR_PVP_POINTS_PER_RARITY[rr_rarity_id_max] = {
+    20, 100, 1000, 10000, 150000, 2250000, 45000000, 900000000};
+#endif
+
 double RR_MOB_WAVE_RARITY_COEFFICIENTS[rr_rarity_id_max + 1] = {
     0, 1, 6, 10, 15, 25, 160, 1200, 250};
 
-double RR_DROP_RARITY_COEFFICIENTS[rr_rarity_id_exotic + 2] = {
+double RR_DROP_RARITY_COEFFICIENTS[rr_rarity_id_max] = {
     0, 1, 8, 15, 40, 150, 500, 2500};
 double RR_MOB_LOOT_RARITY_COEFFICIENTS[rr_rarity_id_max] = {2.5, 4,  6,   15,
                                                             35,  50, 125, 150};
@@ -604,6 +609,7 @@ void rr_static_data_init()
     init(GARDEN);
     init(OCEAN);
     init(BURROW);
+    init(PVP);
 #ifdef RR_SERVER
     print_chances(1);  // c
     print_chances(4);  // C
@@ -817,11 +823,11 @@ struct rr_maze_declaration RR_MAZES[rr_biome_id_max] = {
     {MAZE_ENTRY(BURROW, 512), 0},
 };
 
-
 //rr_biome_id_hell_creek;
 //rr_biome_id_garden;
 //rr_biome_id_ocean;
 uint8_t RR_GLOBAL_BIOME = rr_biome_id_hell_creek;
+
 #undef _
 #undef c
 #undef C

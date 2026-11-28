@@ -84,6 +84,15 @@ void rr_component_mob_free(struct rr_component_mob *this,
     --arena->mob_count;
     if (this->no_drop)
         return;
+#ifdef PVP
+    if (arena->pvp && rr_simulation_entity_alive(simulation, health->last_attacker))
+    {
+        struct rr_component_player_info *killer_info =
+            rr_simulation_get_player_info(simulation, health->last_attacker);
+        killer_info->client->pvp_points += pow(3, this->rarity);
+        rr_server_client_write_to_api(killer_info->client);
+    }
+#endif
     for (uint32_t squad = 0; squad < RR_SQUAD_COUNT; ++squad)
     {
         if (rr_simulation_has_arena(simulation, this->parent_id) &&
