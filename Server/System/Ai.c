@@ -101,7 +101,7 @@ static void system_for_each(EntityIdx entity, void *simulation)
         tick_ai_pteranodon(entity, this);
         break;
     case rr_mob_id_dakotaraptor:
-        tick_ai_default(entity, this, RR_PLAYER_SPEED *
+        tick_ai_dakotaraptor(entity, this, RR_PLAYER_SPEED *
                                       (1.5 - mob->rarity * 0.05));
         break;
     case rr_mob_id_pachycephalosaurus:
@@ -115,6 +115,25 @@ static void system_for_each(EntityIdx entity, void *simulation)
         break;
     case rr_mob_id_quetzalcoatlus:
         tick_ai_quetzalcoaltus(entity, this);
+        break;
+    case rr_mob_id_hornet:
+        tick_ai_hornet(entity, this);
+        break;
+    case rr_mob_id_dragonfly:
+        tick_ai_dragonfly(entity, this);
+        break;
+    case rr_mob_id_honeybee:
+        tick_ai_honeybee(entity, this);
+        break;
+    case rr_mob_id_spider:
+        tick_ai_default(entity, this, RR_PLAYER_SPEED *
+                                      (1.4 - mob->rarity * 0.05));
+        break;
+    case rr_mob_id_lanternfly:
+        tick_ai_lanternfly(entity, this);
+        break;
+    case rr_mob_id_pectinodon:
+        tick_ai_pectinodon(entity, this);
         break;
     case rr_mob_id_fern:
     case rr_mob_id_tree:

@@ -48,7 +48,17 @@ struct rr_component_player_info_petal_slot
     uint8_t rarity;
     uint8_t client_cooldown;
     uint8_t client_health;
+    uint8_t client_stack;
     RR_SERVER_ONLY(uint8_t count;)
+};
+
+struct rr_crown_bonus_slot
+{
+    EntityHash entity; /* entity hash of active bonus petal, 0 if none */
+    EntityHash source; /* crown holder flower hash that granted it */
+    uint8_t id;        /* petal id of the bonus petal */
+    uint8_t rarity;    /* expected rarity of the bonus petal */
+    uint8_t cooldown;  /* respawn countdown, 0 = ready to spawn */
 };
 
 struct rr_player_info_modifiers
@@ -83,11 +93,19 @@ struct rr_component_player_info
     RR_SERVER_ONLY(uint16_t spectate_ticks;)
     RR_SERVER_ONLY(uint8_t spectating_single_target;)
     RR_SERVER_ONLY(uint16_t protocol_state;)
+    float crown_reload_speed;
     EntityIdx parent_id;
     EntityHash flower_id; // will be RR_NULL_ENTITY if nonexistant
     EntityIdx arena;
+    RR_SERVER_ONLY(EntityHash moon_nest;)
     RR_SERVER_ONLY(uint8_t rotation_count;)
     RR_SERVER_ONLY(uint8_t input;)
+    RR_SERVER_ONLY(uint8_t hell_form;)
+    RR_SERVER_ONLY(uint16_t hell_ticks;)
+    RR_SERVER_ONLY(uint16_t crown_wear_cd;)
+    RR_SERVER_ONLY(uint16_t crown_pharaoh_cd;)
+    // RR_SERVER_ONLY(struct rr_pharaoh_mummy_slot
+                        // crown_pharaoh_mummies[RR_MAX_SLOT_COUNT];)
     uint8_t squad_pos;
     uint8_t squad;
     uint8_t slot_count;
@@ -98,6 +116,11 @@ struct rr_component_player_info
                                             // player poicks up more than that
                                             // then it waits until the next tick
     RR_SERVER_ONLY(uint8_t drops_this_tick_size;)
+    RR_SERVER_ONLY(struct rr_crown_bonus_slot
+                       crown_bonus[RR_MAX_SLOT_COUNT];)
+    RR_SERVER_ONLY(uint8_t totem_stacks[RR_MAX_SLOT_COUNT];)
+    RR_SERVER_ONLY(uint16_t
+                       totem_stack_ticks[RR_MAX_SLOT_COUNT][RR_TOTEM_MAX_STACKS];)
 };
 
 void rr_component_player_info_init(struct rr_component_player_info *,
@@ -108,6 +131,8 @@ void rr_component_player_info_free(struct rr_component_player_info *,
 RR_SERVER_ONLY(void rr_component_player_info_set_slot_cd(
                    struct rr_component_player_info *, uint8_t, uint8_t);)
 RR_SERVER_ONLY(void rr_component_player_info_set_slot_hp(
+                   struct rr_component_player_info *, uint8_t, uint8_t);)
+RR_SERVER_ONLY(void rr_component_player_info_set_slot_stack(
                    struct rr_component_player_info *, uint8_t, uint8_t);)
 RR_SERVER_ONLY(void rr_component_player_info_set_update_loot(
                    struct rr_component_player_info *);)
@@ -129,4 +154,4 @@ RR_DECLARE_PUBLIC_FIELD(player_info, EntityHash, flower_id);
 RR_DECLARE_PUBLIC_FIELD(player_info, EntityIdx, arena);
 RR_DECLARE_PUBLIC_FIELD(player_info, uint8_t, squad_pos);
 RR_DECLARE_PUBLIC_FIELD(player_info, EntityHash, spectate_target);
-RR_DECLARE_PUBLIC_FIELD(player_info, uint8_t, squad);
+RR_DECLARE_PUBLIC_FIELD(player_info, float, crown_reload_speed);

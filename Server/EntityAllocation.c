@@ -87,6 +87,7 @@ EntityIdx rr_simulation_alloc_player(struct rr_simulation *this,
     rr_component_player_info_set_camera_y(player_info, physical->y);
     rr_component_player_info_set_flower_id(
         player_info, rr_simulation_get_entity_hash(this, flower_id));
+    player_info->crown_wear_cd = 50;
     return flower_id;
 }
 
@@ -120,6 +121,35 @@ EntityIdx rr_simulation_alloc_petal(struct rr_simulation *this, EntityIdx arena,
     }
     else if (id == rr_petal_id_fireball)
         rr_component_physical_set_radius(physical, 13);
+    else if (id == rr_petal_id_rake)
+        rr_component_physical_set_radius(physical, 75);
+    else if (id == rr_petal_id_branch)
+    {
+        rr_component_physical_set_radius(physical, 10);
+    }
+    else if (id == rr_petal_id_mjolnir)
+        rr_component_physical_set_radius(physical, 18);
+    else if (id == rr_petal_id_moon)
+    {
+        rr_component_physical_set_radius(physical, 300);
+        physical->mass = 300;
+    }
+    {
+        float burn_damage;
+
+    switch (rarity) {
+        case 0:  burn_damage = 45.0 / 75;    break;
+        case 1:  burn_damage = 90.0 / 75;    break;
+        case 2:  burn_damage = 180.0 / 75;   break;
+        case 3:  burn_damage = 360.0 / 75;   break;
+        case 4:  burn_damage = 720.0 / 75;   break;
+        case 5:  burn_damage = 2160.0 / 75;  break;
+        case 6:  burn_damage = 6480.0 / 75;  break;
+        case 7:  burn_damage = 19440.0 / 75; break;
+        default: burn_damage = 0.0;          break;
+        }
+        health->secondary_damage = burn_damage;
+    }
 
     rr_component_petal_set_id(petal, id);
     rr_component_petal_set_rarity(petal, rarity);

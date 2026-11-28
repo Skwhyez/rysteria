@@ -30,7 +30,7 @@
 static uint8_t changelog_container_should_show(struct rr_ui_element *this,
                                                struct rr_game *game)
 {
-    return game->top_ui_open == 2 && !game->simulation_ready;
+    return game->menu_open == rr_game_menu_changelog && !game->simulation_ready;
 }
 
 static void changelog_container_animate(struct rr_ui_element *this,
@@ -69,10 +69,10 @@ static void changelog_toggle_button_on_event(struct rr_ui_element *this,
         return;
     if (game->input_data->mouse_buttons_up_this_tick & 1)
     {
-        if (game->top_ui_open == 2)
-            game->top_ui_open = 0;
+        if (game->menu_open == rr_game_menu_changelog)
+        game->menu_open = rr_game_menu_none;
         else
-            game->top_ui_open = 2;
+        game->menu_open = rr_game_menu_changelog;
     }
 }
 
@@ -124,7 +124,7 @@ struct rr_ui_element *rr_ui_changelog_toggle_button_init()
     return this;
 }
 
-struct rr_ui_element *rr_ui_changelog_container_init()
+struct rr_ui_element *rr_ui_changelog_container_init(struct rr_game *game)
 {
     struct rr_ui_element *this = rr_ui_pad(
         rr_ui_set_background(
@@ -137,6 +137,12 @@ struct rr_ui_element *rr_ui_changelog_container_init()
                             rr_ui_justify_all(
                                 rr_ui_v_container_init(
                                     rr_ui_container_init(), 10, 10,
+                                    rr_ui_text_init("17th August 2026", 24,
+                                                    0xffffffff),
+                                    rr_ui_static_space_init(10),
+                                    rr_ui_text_init("- Brought back the changelog",
+                                                    16, 0xffffffff),
+                                    changelog_divider_init(),
                                     rr_ui_text_init("7/29/2023", 24,
                                                     0xffffffff),
                                     rr_ui_static_space_init(10),

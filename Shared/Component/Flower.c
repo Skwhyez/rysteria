@@ -30,7 +30,11 @@
     X(level, varuint)                                                          \
     X(dead, uint8)                                                             \
     X(crest_count, uint8)                                                      \
-    X(third_eye_count, uint8)
+    X(third_eye_count, uint8)                                                  \
+    X(crown_count, uint8)                                                      \
+    X(crown_rarity, uint8)                                                     \
+    X(crown_pharaoh_count, uint8)
+
 
 enum
 {
@@ -41,6 +45,9 @@ enum
     state_flags_dead = 0b010000,
     state_flags_crest_count = 0b100000,
     state_flags_third_eye_count = 0b1000000,
+    state_flags_crown_count = 0b10000000,
+    state_flags_crown_rarity = 0b100000000,
+    state_flags_crown_pharaoh_count = 0b1000000000,
     state_flags_all = 0b1111111
 };
 
@@ -98,7 +105,13 @@ void rr_component_flower_set_dead(struct rr_component_flower *this,
         player_info->input = 0;
         player_info->client->player_accel_x = 0;
         player_info->client->player_accel_y = 0;
+<<<<<<< HEAD
+        player_info->hell_form = 0;
+        player_info->hell_ticks = 0;
+        if (player_info->client->dev)
+=======
         if (player_info->client->dev || player_info->squad_member->role[0])
+>>>>>>> 15633e40f4b5cc45d5251bbf2c6e28f1f9f09e85
             rr_component_flower_set_face_flags(this, this->face_flags & ~3);
         else
             rr_component_flower_set_face_flags(this, this->face_flags | 1);
@@ -182,6 +195,7 @@ void rr_component_flower_set_dead(struct rr_component_flower *this,
                  ++inner)
                 player_info->slots[outer].petals[inner].cooldown_ticks =
                     RR_PETAL_DATA[player_info->slots[outer].id].cooldown;
+        player_info->crown_wear_cd = 50;
         rr_component_physical_set_angle(physical, this->saved_angle);
         health->damage_paused = 63;
         health->health = 1;
@@ -210,6 +224,9 @@ RR_DEFINE_PUBLIC_FIELD(flower, float, eye_angle)
 RR_DEFINE_PUBLIC_FIELD(flower, uint32_t, level)
 RR_DEFINE_PUBLIC_FIELD(flower, uint8_t, crest_count)
 RR_DEFINE_PUBLIC_FIELD(flower, uint8_t, third_eye_count)
+RR_DEFINE_PUBLIC_FIELD(flower, uint8_t, crown_count)
+RR_DEFINE_PUBLIC_FIELD(flower, uint8_t, crown_rarity)
+RR_DEFINE_PUBLIC_FIELD(flower, uint8_t, crown_pharaoh_count)
 #endif
 
 #ifdef RR_CLIENT

@@ -43,7 +43,7 @@
     X(squad_pos, uint8)                                                        \
     X(arena, varuint)                                                          \
     X(spectate_target, varuint)                                                \
-    X(squad, uint8)
+    X(crown_reload_speed, float32)
 
 enum
 {
@@ -57,8 +57,8 @@ enum
     state_flags_petals_collected = 0b10000000,
     state_flags_petals = 0b100000000,
     state_flags_spectate_target = 0b1000000000,
-    state_flags_squad = 0b10000000000,
-    state_flags_all = 0b11111111111
+    state_flags_crown_reload_speed = 0b10000000000,
+    state_flags_all = 0b1111111111
 };
 
 void rr_component_player_info_init(struct rr_component_player_info *this,
@@ -116,6 +116,14 @@ void rr_component_player_info_set_slot_hp(struct rr_component_player_info *this,
     this->slots[pos].client_health = hp;
 }
 
+void rr_component_player_info_set_slot_stack(
+    struct rr_component_player_info *this, uint8_t pos, uint8_t stack)
+{
+    this->protocol_state |=
+        (this->slots[pos].client_stack != stack) * state_flags_petals;
+    this->slots[pos].client_stack = stack;
+}
+
 void rr_component_player_info_set_update_loot(
     struct rr_component_player_info *this)
 {
@@ -152,6 +160,9 @@ void rr_component_player_info_petal_swap(struct rr_component_player_info *this,
     slot->count = RR_PETAL_DATA[slot->id].count[slot->rarity];
     for (uint32_t i = 0; i < slot->count; ++i)
         slot->petals[i].cooldown_ticks = RR_PETAL_DATA[slot->id].cooldown + 25;
+    this->totem_stacks[pos] = 0;
+    for (uint8_t i = 0; i < RR_TOTEM_MAX_STACKS; ++i)
+        this->totem_stack_ticks[pos][i] = 0;
     this->protocol_state |= state_flags_petals;
 }
 
@@ -176,6 +187,8 @@ void rr_component_player_info_write(struct rr_component_player_info *this,
                                   "p_ccd");
             proto_bug_write_uint8(encoder, this->slots[i].client_health,
                                   "p_chp");
+            proto_bug_write_uint8(encoder, this->slots[i].client_stack,
+                                  "p_stk");
 
             proto_bug_write_uint8(encoder, this->secondary_slots[i].id, "p_id");
             proto_bug_write_uint8(encoder, this->secondary_slots[i].rarity,
@@ -211,7 +224,7 @@ RR_DEFINE_PUBLIC_FIELD(player_info, EntityHash, flower_id);
 RR_DEFINE_PUBLIC_FIELD(player_info, EntityIdx, arena);
 RR_DEFINE_PUBLIC_FIELD(player_info, uint8_t, squad_pos);
 RR_DEFINE_PUBLIC_FIELD(player_info, EntityHash, spectate_target);
-RR_DEFINE_PUBLIC_FIELD(player_info, uint8_t, squad);
+RR_DEFINE_PUBLIC_FIELD(player_info, float, crown_reload_speed);
 #endif
 
 #ifdef RR_CLIENT
@@ -233,6 +246,8 @@ void rr_component_player_info_read(struct rr_component_player_info *this,
                 proto_bug_read_uint8(encoder, "p_ccd");
             this->slots[i].client_health =
                 proto_bug_read_uint8(encoder, "p_chp");
+            this->slots[i].client_stack =
+                proto_bug_read_uint8(encoder, "p_stk");
 
             this->secondary_slots[i].id = proto_bug_read_uint8(encoder, "p_id");
             this->secondary_slots[i].rarity =

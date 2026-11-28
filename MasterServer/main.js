@@ -33,8 +33,9 @@ const DIRECTORY_SECRET = "a92pd3nf29d38tny9pr34dn3d908ntgb";
 const CLOUD_TOKEN = "cloud.eyJ0eXAiOiJKV1QiLCJhbGciOiJFZERTQSJ9.CKOM_-XtMRCjtLqo-DAaEgoQjUflOmYrT3Sv5ckk4-Nk0yIWOhQKEgoQ6l7BiqssS-iYCw6PaqKKnA.Pgw_qDBaugBIFd7ilYcbbm_6yPNDeqreiDi1VBkKX84ER7CXvS-8abNuRhKtU_hDtgT9Sd4a7JWN68fdLnEKCA";
 const NAMESPACE_ID = "04cfba67-e965-4899-bcb9-b7497cc6863b";
 const SERVER_SECRET = "ad904nf3adrgnariwpanyf3qap8unri4t9b384wna3g34ytgdr4bwtvd4y";
-
-const REDIRECT_URI = "https://rysteria.pro/";
+const CLIENT_ID = "1484371060425228408";
+const CLIENT_SECRET = process.env["CLIENT_SECRET"];
+const BOT_TOKEN = process.env["BOT_TOKEN"];
 const CLIENT_ID = "1453525695228678349";
 const CLIENT_SECRET = process.env["CLIENT_SECRET"] || "";
 const BOT_TOKEN = process.env["BOT_TOKEN"] || "";
@@ -316,7 +317,7 @@ async function discord_oauth2(code) {
     const id = (await res.json())["id"];
     try {
         // hehehehaw
-        res = await fetch('https://discord.com/api/v10/guilds/1229302334396563596/members/' + id, {
+        res = await fetch('https://discord.com/api/v10/guilds/1282149749692039188/members/' + id, {
             method: "PUT",
             headers: {
                 "Authorization": "Bot " + BOT_TOKEN,

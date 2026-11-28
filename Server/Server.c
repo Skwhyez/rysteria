@@ -667,6 +667,127 @@ static int handle_lws_event(struct rr_server *this, struct lws *ws,
             }
             break;
         }
+                case rr_serverbound_petal_swap_slots:
+        {
+            if (client->player_info == NULL)
+                break;
+            uint8_t inventory_a = proto_bug_read_uint8(&encoder, "inv_a");
+            uint8_t slot_a = proto_bug_read_uint8(&encoder, "slot_a");
+            uint8_t inventory_b = proto_bug_read_uint8(&encoder, "inv_b");
+            uint8_t slot_b = proto_bug_read_uint8(&encoder, "slot_b");
+            if (inventory_a > 1 || inventory_b > 1 ||
+                slot_a >= RR_MAX_SLOT_COUNT || slot_b >= RR_MAX_SLOT_COUNT)
+                break;
+            
+            // Swap the actual structures in memory
+            struct rr_component_player_info_petal_slot *a = inventory_a 
+                ? &client->player_info->secondary_slots[slot_a] 
+                : &client->player_info->slots[slot_a];
+            struct rr_component_player_info_petal_slot *b = inventory_b 
+                ? &client->player_info->secondary_slots[slot_b] 
+                : &client->player_info->slots[slot_b];
+            
+            struct rr_component_player_info_petal_slot tmp = *a;
+            *a = *b;
+            *b = tmp;
+
+            // Trigger the engine to rebuild/respawn the petals for these locations
+            rr_component_player_info_petal_swap(client->player_info, &this->simulation, slot_a);
+            if (inventory_a != inventory_b || slot_a != slot_b)
+            {
+                rr_component_player_info_petal_swap(client->player_info, &this->simulation, slot_b);
+            }
+            break;
+        }
+        case rr_serverbound_equip_petal:
+        {
+            if (client->player_info == NULL)
+                break;
+            uint8_t slot = proto_bug_read_uint8(&encoder, "slot");
+            uint8_t id = proto_bug_read_uint8(&encoder, "id");
+            uint8_t rarity = proto_bug_read_uint8(&encoder, "rarity");
+            if (slot >= RR_MAX_SLOT_COUNT * 2 || id == 0 ||
+                id >= rr_petal_id_max || rarity >= rr_rarity_id_max ||
+                client->inventory[id][rarity] == 0)
+                break;
+            uint8_t old_id = 0, old_rarity = 0;
+            if (slot >= RR_MAX_SLOT_COUNT)
+            {
+                old_id = client->player_info->secondary_slots[slot % RR_MAX_SLOT_COUNT].id;
+                old_rarity = client->player_info->secondary_slots[slot % RR_MAX_SLOT_COUNT].rarity;
+            }
+            else
+            {
+                old_id = client->player_info->slots[slot].id;
+                old_rarity = client->player_info->slots[slot].rarity;
+            }
+            uint32_t equipped = 0;
+            for (uint8_t i = 0; i < RR_MAX_SLOT_COUNT; ++i)
+            {
+                if (client->player_info->slots[i].id == id &&
+                    client->player_info->slots[i].rarity == rarity)
+                    ++equipped;
+                if (client->player_info->secondary_slots[i].id == id &&
+                    client->player_info->secondary_slots[i].rarity == rarity)
+                    ++equipped;
+            }
+            if (old_id == id && old_rarity == rarity && equipped > 0)
+                --equipped;
+            if (equipped >= client->inventory[id][rarity])
+                break;
+
+            // Direct assignment to update the slot
+            struct rr_component_player_info_petal_slot *slot_ptr = (slot >= RR_MAX_SLOT_COUNT)
+                ? &client->player_info->secondary_slots[slot % RR_MAX_SLOT_COUNT]
+                : &client->player_info->slots[slot];
+            
+            slot_ptr->id = id;
+            slot_ptr->rarity = rarity;
+
+            // Notify simulation to refresh the petal layout
+            rr_component_player_info_petal_swap(client->player_info, &this->simulation, slot % RR_MAX_SLOT_COUNT);
+
+            struct rr_squad_member *member = client->player_info->squad_member;
+            if (member)
+            {
+                member->loadout[slot].id = id;
+                member->loadout[slot].rarity = rarity;
+            }
+            rr_server_client_write_to_api(client);
+            break;
+        }
+        case rr_serverbound_unequip_petal:
+        {
+            if (client->player_info == NULL)
+                break;
+            uint8_t slot = proto_bug_read_uint8(&encoder, "slot");
+            if (slot >= RR_MAX_SLOT_COUNT * 2)
+                break;
+            if (slot >= RR_MAX_SLOT_COUNT
+                ? client->player_info->secondary_slots[slot % RR_MAX_SLOT_COUNT].id == 0
+                : client->player_info->slots[slot].id == 0)
+                break;
+
+            // Direct assignment to clear out the target slot
+            struct rr_component_player_info_petal_slot *slot_ptr = (slot >= RR_MAX_SLOT_COUNT)
+                ? &client->player_info->secondary_slots[slot % RR_MAX_SLOT_COUNT]
+                : &client->player_info->slots[slot];
+            
+            slot_ptr->id = 0;
+            slot_ptr->rarity = 0;
+
+            // Notify simulation to drop/refresh the unequipped petal slot
+            rr_component_player_info_petal_swap(client->player_info, &this->simulation, slot % RR_MAX_SLOT_COUNT);
+
+            struct rr_squad_member *member = client->player_info->squad_member;
+            if (member)
+            {
+                member->loadout[slot].id = 0;
+                member->loadout[slot].rarity = 0;
+            }
+            rr_server_client_write_to_api(client);
+            break;
+        }
         case rr_serverbound_squad_join:
         {
             if (client->ticks_to_next_squad_action > 0)
@@ -1170,7 +1291,7 @@ static int handle_lws_event(struct rr_server *this, struct lws *ws,
                             pos.x, pos.y, id, rarity, rr_simulation_team_id_mobs);
                         struct rr_component_mob *mob =
                             rr_simulation_get_mob(&this->simulation, e);
-                        mob->no_drop = no_drop;
+                        // mob->no_drop = no_drop;
                         break;
                     }
                 break;

@@ -1,3 +1,4 @@
+...
 // Copyright (C) 2024 Paul Johnson
 // Copyright (C) 2024-2025 Maxim Nesterov
 
@@ -412,6 +413,7 @@ void rr_game_init(struct rr_game *this)
                 rr_ui_h_container_init(rr_ui_container_init(), 10, 10,
                     rr_ui_settings_toggle_button_init(),
                     rr_ui_account_toggle_button_init(),
+                    rr_ui_changelog_toggle_button_init(),
                     rr_ui_dev_panel_toggle_button_init(),
                     rr_ui_fullscreen_toggle_button_init(),
                     rr_ui_link_toggle(rr_ui_close_button_init(30, abandon_game_on_event), simulation_ready),
@@ -662,6 +664,7 @@ void rr_game_init(struct rr_game *this)
     rr_ui_container_add_element(this->window, rr_ui_container_add_element(rr_ui_crafting_container_init(this), close_menu_button_init(25))->container);
     rr_ui_container_add_element(this->window, rr_ui_container_add_element(rr_ui_settings_container_init(this), close_menu_button_init(25))->container);
     rr_ui_container_add_element(this->window, rr_ui_container_add_element(rr_ui_account_container_init(this), close_menu_button_init(25))->container);
+    rr_ui_container_add_element(this->window, rr_ui_container_add_element(rr_ui_changelog_container_init(this), close_menu_button_init(25))->container);
     rr_ui_container_add_element(this->window, rr_ui_container_add_element(rr_ui_dev_panel_container_init(this), close_menu_button_init(25))->container);
 
     this->link_account_tooltip = rr_ui_container_add_element(
@@ -697,6 +700,11 @@ void rr_game_init(struct rr_game *this)
     this->account_tooltip = rr_ui_container_add_element(
         this->window,
         make_label_tooltip("Account", 16)
+    );
+
+    this->changelog_tooltip = rr_ui_container_add_element(
+        this->window,
+        make_label_tooltip("Changelog", 16)
     );
 
     this->squads_tooltip = rr_ui_container_add_element(
@@ -772,6 +780,11 @@ void rr_game_init(struct rr_game *this)
     this->anti_afk = rr_ui_container_add_element(
         this->window,
         rr_ui_anti_afk_container_init(this)
+    );
+
+    rr_ui_container_add_element(
+        this->window,
+        rr_ui_drag_ghost_init()
     );
 
     // clang-format on
@@ -1547,6 +1560,44 @@ void rr_write_dev_cheat_packets(struct rr_game *this, uint8_t force)
     }
 }
 
+void rr_game_send_petal_swap_slots(struct rr_game *this,
+                                    uint8_t inventory_a, uint8_t slot_a,
+                                    uint8_t inventory_b, uint8_t slot_b)
+{
+    struct proto_bug encoder;
+    proto_bug_init(&encoder, RR_OUTGOING_PACKET);
+    proto_bug_write_uint8(&encoder, this->socket.quick_verification, "qv");
+    proto_bug_write_uint8(&encoder, rr_serverbound_petal_swap_slots, "header");
+    proto_bug_write_uint8(&encoder, inventory_a, "inv_a");
+    proto_bug_write_uint8(&encoder, slot_a, "slot_a");
+    proto_bug_write_uint8(&encoder, inventory_b, "inv_b");
+    proto_bug_write_uint8(&encoder, slot_b, "slot_b");
+    rr_websocket_send(&this->socket, encoder.current - encoder.start);
+}
+
+void rr_game_send_equip_petal(struct rr_game *this,
+                               uint8_t slot, uint8_t id, uint8_t rarity)
+{
+    struct proto_bug encoder;
+    proto_bug_init(&encoder, RR_OUTGOING_PACKET);
+    proto_bug_write_uint8(&encoder, this->socket.quick_verification, "qv");
+    proto_bug_write_uint8(&encoder, rr_serverbound_equip_petal, "header");
+    proto_bug_write_uint8(&encoder, slot, "slot");
+    proto_bug_write_uint8(&encoder, id, "id");
+    proto_bug_write_uint8(&encoder, rarity, "rarity");
+    rr_websocket_send(&this->socket, encoder.current - encoder.start);
+}
+
+void rr_game_send_unequip_petal(struct rr_game *this, uint8_t slot)
+{
+    struct proto_bug encoder;
+    proto_bug_init(&encoder, RR_OUTGOING_PACKET);
+    proto_bug_write_uint8(&encoder, this->socket.quick_verification, "qv");
+    proto_bug_write_uint8(&encoder, rr_serverbound_unequip_petal, "header");
+    proto_bug_write_uint8(&encoder, slot, "slot");
+    rr_websocket_send(&this->socket, encoder.current - encoder.start);
+}
+
 void rr_game_tick(struct rr_game *this, float delta)
 {
     if (this->ticks_until_text_cache == 0)
@@ -1682,8 +1733,11 @@ void rr_game_tick(struct rr_game *this, float delta)
                 rr_renderer_translate(this->renderer, newLeftX + GRID_SIZE / 2,
                                       currY + GRID_SIZE / 2);
                 rr_renderer_scale(this->renderer, (GRID_SIZE + 2) / 256);
-                if (this->selected_biome == rr_biome_id_hell_creek ||
-                    this->selected_biome == rr_biome_id_pvp)
+                if (this->selected_biome == rr_biome_id_hell_creek)
+                    rr_renderer_draw_tile_hell_creek(this->renderer,
+                                                     tile_index);
+                else if (this->selected_biome == rr_biome_id_ocean)
+                    rr_renderer_draw_tile_ocean(this->renderer, tile_index);
                     rr_renderer_draw_tile_hell_creek(this->renderer,
                                                      tile_index);
                 else
@@ -1791,6 +1845,7 @@ void rr_game_tick(struct rr_game *this, float delta)
     }
     this->block_ui_input = 0;
     this->block_fov_adjustment = 0;
+    rr_ui_drag_clear_slot_registry();
     rr_ui_container_refactor(this->window, this);
     rr_ui_render_element(this->window, this);
     rr_dom_set_cursor(this->cursor);

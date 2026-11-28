@@ -23,152 +23,211 @@
 
 // clang-format off
 struct rr_petal_base_stat_scale const offensive[rr_rarity_id_max] = {
-    {1.0, 1.0},
-    {1.7, 2.0},
-    {2.9, 4.0},
-    {5.0, 8.0},
-    {8.5,  16},
-    {14.5, 48},
-    {24.6,144},
-    {42.0,432}
+//   hp             dmg
+    {1,            1                }, // rr_rarity_id_common,
+    {1.7,          2                }, // rr_rarity_id_unusual,
+    {2.9,          4                }, // rr_rarity_id_rare,
+    {5,            8                }, // rr_rarity_id_epic,
+    {8.5,          16               }, // rr_rarity_id_legendary,
+    {14.5,         48               }, // rr_rarity_id_mythic,
+    {24.6,         144              }, // rr_rarity_id_exotic,
+    {42,           432              }, // rr_rarity_id_ultimate,
 };
 
 struct rr_petal_base_stat_scale const defensive[rr_rarity_id_max] = {
-    {1.0, 1.0},
-    {2.0, 1.7},
-    {4.0, 2.9},
-    {8.0, 5.0},
-    {16,  8.5},
-    {48, 14.5},
-    {144,24.6},
-    {432,42.0}
+//   hp                dmg
+    {1,                1            }, // rr_rarity_id_common,
+    {2,                1.7          }, // rr_rarity_id_unusual,
+    {4,                2.9          }, // rr_rarity_id_rare,
+    {8,                5            }, // rr_rarity_id_epic,
+    {16,               8.5          }, // rr_rarity_id_legendary,
+    {48,               14.5         }, // rr_rarity_id_mythic,
+    {144,              24.6         }, // rr_rarity_id_exotic,
+    {432,              42           }, // rr_rarity_id_ultimate,
 };
 
 struct rr_petal_data RR_PETAL_DATA[rr_petal_id_max] = {
 //   id                     min_rarity              scale        dmg      hp   clump   cd 2cd  count
-    {rr_petal_id_none,      rr_rarity_id_common,    offensive,  0.0f,   0.0f,   0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
-    {rr_petal_id_basic,     rr_rarity_id_common,    offensive, 10.0f,  15.0f,   0.0f,  50,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_pellet,    rr_rarity_id_common,    offensive,  8.0f,   5.0f,   0.0f,  13,  0, {1,2,2,3,3,5,6,6}},
-    {rr_petal_id_fossil,    rr_rarity_id_common,    offensive,  5.0f, 150.0f,   0.0f, 100,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_stinger,   rr_rarity_id_common,    offensive, 70.0f,   3.0f,  10.0f, 150,  0, {1,1,1,1,1,3,5,5}},
-    {rr_petal_id_berry,     rr_rarity_id_rare,      offensive,  5.0f,   5.0f,  12.0f,  13,  0, {1,1,1,1,1,2,3,3}},
-    {rr_petal_id_shell,     rr_rarity_id_rare,      offensive, 10.0f,  16.0f,   0.0f,  50, 13, {1,1,1,1,1,2,3,3}},
-    {rr_petal_id_peas,      rr_rarity_id_rare,      offensive, 22.0f,  12.0f,   8.0f,  13, 12, {4,4,4,4,4,4,5,5}},
-    {rr_petal_id_leaf,      rr_rarity_id_unusual,   offensive,  9.0f,   8.0f,   8.0f,  38,  0, {1,1,1,1,1,2,2,2}},
-    {rr_petal_id_egg,       rr_rarity_id_unusual,   defensive,  1.0f,  75.0f,  10.0f,  25,100, {3,3,3,2,2,2,1,1}},
-    {rr_petal_id_magnet,    rr_rarity_id_unusual,   defensive,  2.0f,  25.0f,   0.0f,  38,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_uranium,   rr_rarity_id_rare,      offensive,  3.0f,  40.0f,   0.0f,  25, 25, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_feather,   rr_rarity_id_common,    defensive,  1.0f,   3.0f,   0.0f,  25,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_azalea,    rr_rarity_id_common,    defensive,  5.0f,  15.0f,  10.0f,  25, 50, {1,1,1,1,1,1,3,3}},
-    {rr_petal_id_bone,      rr_rarity_id_common,    defensive,  2.5f,  25.0f,   0.0f,  68,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_web,       rr_rarity_id_rare,      defensive,  5.0f,   5.0f,   0.0f,  50, 13, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_seed,      rr_rarity_id_legendary, defensive,  1.0f,  75.0f,   0.0f,  63, 13, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_gravel,    rr_rarity_id_unusual,   offensive,  9.0f,  20.0f,   0.0f,  20, 10, {1,2,2,2,3,3,4,4}},
-    {rr_petal_id_club,      rr_rarity_id_common,    offensive,  2.0f,1200.0f,   0.0f, 200,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_crest,     rr_rarity_id_rare,      offensive,  0.0f,   0.0f,   0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
-    {rr_petal_id_droplet,   rr_rarity_id_common,    offensive, 15.0f,   5.0f,   0.0f,  37,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_beak,      rr_rarity_id_unusual,   defensive,  5.0f,   5.0f,   0.0f,  55,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_lightning, rr_rarity_id_unusual,   offensive,  7.0f,   1.0f,   0.0f,  63,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_third_eye, rr_rarity_id_legendary, offensive,  0.0f,   0.0f,   0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
-    {rr_petal_id_nest,      rr_rarity_id_legendary, defensive,  5.0f,  25.0f,   0.0f, 250, 13, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_fireball,  rr_rarity_id_unusual,   offensive,260.0f,   1.0f,   0.0f, 600,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_meat,      rr_rarity_id_common,    offensive,  0.0f,1600.0f,   0.0f, 188, 13, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_bubble,    rr_rarity_id_common,    defensive,  1.0f,  25.0f,   0.0f, 150,  3, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_meteor,    rr_rarity_id_unusual,   defensive,  0.0f,   0.0f,   0.0f,  75,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_mandible,  rr_rarity_id_common,    offensive,  5.0f,  10.0f,   0.0f,  75,  0, {1,1,1,1,1,1,1,1}},
-    {rr_petal_id_wax,       rr_rarity_id_unusual,   offensive, 10.0f,  10.0f,  10.0f,  38,  0, {2,2,2,2,2,2,2,2}},
-    {rr_petal_id_sand,      rr_rarity_id_common,    offensive, 15.0f,  10.0f,  10.0f,  37,  0, {4,4,4,4,4,4,4,4}},
-    {rr_petal_id_mint,      rr_rarity_id_unusual,   offensive,  5.0f,  10.0f,  10.0f,  50, 25, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_none,          rr_rarity_id_common,    offensive,  0.0f,   0.0f,   0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
+    {rr_petal_id_basic,         rr_rarity_id_common,    offensive, 10.0f,  15.0f,   0.0f,  50,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_pellet,        rr_rarity_id_common,    offensive,  8.0f,   5.0f,   0.0f,  15,  0, {1,2,2,3,3,5,6,6}},
+    {rr_petal_id_fossil,        rr_rarity_id_common,    offensive,  5.0f, 100.0f,   0.0f, 100,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_stinger,       rr_rarity_id_common,    offensive, 65.0f,   3.0f,  10.0f, 150,  0, {1,1,1,1,1,3,5,5}},
+    {rr_petal_id_berry,         rr_rarity_id_rare,      offensive,  5.0f,   5.0f,  12.0f,  13,  0, {1,1,1,1,1,2,3,3}},
+    {rr_petal_id_shell,         rr_rarity_id_rare,      offensive, 30.0f,  16.0f,   0.0f,  50, 13, {1,1,1,1,1,2,3,3}},
+    {rr_petal_id_peas,          rr_rarity_id_rare,      offensive, 22.0f,  12.0f,   8.0f,  13, 12, {4,4,4,4,4,4,5,5}},
+    {rr_petal_id_leaf,          rr_rarity_id_unusual,   offensive,  9.0f,   8.0f,   8.0f,  40,  0, {1,1,1,1,1,2,2,2}},
+    {rr_petal_id_egg,           rr_rarity_id_unusual,   defensive,  1.0f,  75.0f,  10.0f,  25,100, {3,3,3,2,2,2,1,1}},
+    {rr_petal_id_magnet,        rr_rarity_id_rare,      defensive,  2.0f,  25.0f,   0.0f,  40,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_uranium,       rr_rarity_id_rare,      offensive,  3.0f,  40.0f,   0.0f,  25, 25, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_feather,       rr_rarity_id_common,    defensive,  1.0f,   3.0f,   0.0f,  25,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_azalea,        rr_rarity_id_common,    defensive,  5.0f,  15.0f,  10.0f,  25, 50, {1,1,1,1,1,1,3,3}},
+    {rr_petal_id_bone,          rr_rarity_id_common,    defensive,  2.5f,  25.0f,   0.0f,  68,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_web,           rr_rarity_id_rare,      defensive,  5.0f,   5.0f,   0.0f,  50, 13, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_seed,          rr_rarity_id_legendary, defensive,  1.0f,  75.0f,   0.0f,  63,  1, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_gravel,        rr_rarity_id_unusual,   offensive,  9.0f,  20.0f,   0.0f,  20, 10, {1,2,2,2,3,3,4,4}},
+    {rr_petal_id_club,          rr_rarity_id_common,    defensive,  8.0f, 600.0f,   0.0f, 250,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_crest,         rr_rarity_id_rare,      offensive,  0.0f,   0.0f,   0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
+    {rr_petal_id_droplet,       rr_rarity_id_common,    offensive, 15.0f,   5.0f,   0.0f,  40,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_beak,          rr_rarity_id_unusual,   defensive,  5.0f,   5.0f,   0.0f,  55,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_lightning,     rr_rarity_id_unusual,   offensive,  7.0f,   1.0f,   0.0f,  65,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_third_eye,     rr_rarity_id_legendary, offensive,  0.0f,   0.0f,   0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
+    {rr_petal_id_nest,          rr_rarity_id_legendary, defensive,  5.0f,  25.0f,   0.0f, 125,  1, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_fireball,      rr_rarity_id_unusual,   offensive,260.0f,   1.0f,   0.0f, 600,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_meat,          rr_rarity_id_common,    offensive,  0.0f,1600.0f,   0.0f, 200, 13, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_bubble,        rr_rarity_id_common,    defensive,  1.0f,  25.0f,   0.0f,  75,  3, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_meteor,        rr_rarity_id_unusual,   defensive,  0.0f,   0.0f,   0.0f,  50,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_mandible,      rr_rarity_id_common,    offensive,  5.0f,  10.0f,   0.0f,  75,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_wax,           rr_rarity_id_unusual,   offensive, 10.0f,  10.0f,  10.0f,  40,  0, {2,2,2,2,2,2,2,2}},
+    {rr_petal_id_sand,          rr_rarity_id_common,    offensive, 15.0f,  10.0f,  10.0f,  35,  0, {4,4,4,4,4,4,4,4}},
+    {rr_petal_id_mint,          rr_rarity_id_unusual,   offensive,  5.0f,  10.0f,  10.0f,  50, 25, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_rice,          rr_rarity_id_unusual,   offensive,  3.0f,   1.0f,   0.0f,   1,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_golden_leaf,   rr_rarity_id_mythic,    offensive,  3.0f,   3.0f,   8.0f,  19,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_missile,       rr_rarity_id_rare,      offensive,  8.0f,   1.0f,   0.0f,  10,  5, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_rake,          rr_rarity_id_mythic,    offensive, 10.0f,  30.0f,   0.0f,  75,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_branch,        rr_rarity_id_rare,     offensive,  1.0f,   8.0f,   0.0f,  50,  0, {1,1,1,1,1,3,5,5}},
+    {rr_petal_id_ruby,          rr_rarity_id_exotic,    defensive,  0.0f, 135.0f,   0.0f,  75,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_square,        rr_rarity_id_common,    defensive,  0.0f,   0.0f,   0.0f,  25,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_mjolnir,       rr_rarity_id_ultimate,  offensive, 35.0f, 300.5f,   0.0f,  75,  0, {1,1,1,1,1,1,1,2}},
+    {rr_petal_id_moon,          rr_rarity_id_exotic,    offensive,  3.0f,3300.0f,   0.0f, 750,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_stick,         rr_rarity_id_epic,      offensive,  3.0f, 300.0f,   0.0f, 125,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_hell_star,      rr_rarity_id_exotic,    offensive,  0.0f,   0.0f,   0.0f,   0,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_crown,         rr_rarity_id_ultimate,  defensive,  0.0f,  25.0f,   0.0f,  150, 0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_totem,         rr_rarity_id_mythic,    defensive,  1.0f,  15.0f,   0.0f,   0,  0, {1,1,1,1,1,1,1,1}},
+    {rr_petal_id_crown_pharaoh, rr_rarity_id_ultimate,  offensive,  0.0f,  0.0f,    0.0f,   0,  0, {0,0,0,0,0,0,0,0}},
 };    
 
 char const *RR_PETAL_NAMES[rr_petal_id_max] = {
-    "Secret",   "Petal",     "Pellet",    "Fossil", "Stinger",  "Berry",   "Shell",
-    "Peas",     "Leaf",      "Egg",       "Magnet", "Uranium",  "Feather", "Azalea",
-    "Bone",     "Web",       "Seed",      "Gravel", "Club",     "Crest",   "Droplet",
-    "Beak",     "Lightning", "Third Eye", "Nest",   "Fireball", "Meat",    "Bubble",
-    "Meteor",   "Mandible",  "Wax",       "Sand",   "Mint",
+    //corruption is actually hell star
+    "Secret",  "Petal",      "Pellet",    "Fossil", "Stinger",  "Berry",   "Shell",
+    "Peas",    "Leaf",       "Egg",       "Magnet", "Uranium",  "Feather", "Azalea",
+    "Bone",    "Web",        "Seed",      "Gravel", "Club",     "Crest",   "Droplet",
+    "Beak",    "Lightning",  "Third Eye", "Nest",   "Fireball", "Meat",    "Bubble",
+    "Meteor",  "Mandible",   "Wax",       "Sand",   "Mint",     "Rice",    "Golden Leaf",
+    "Missile", "Rake",       "Branch",    "Ruby",   "Square",   "Mjolnir", "Moon",
+    "Stick",   "Corruption", "Crown",     "Totem",  "Pharaoh Crown",
 };
-    
+
 char const *RR_PETAL_DESCRIPTIONS[rr_petal_id_max] = {
     0,
-    "It's just a petal",
-    "Low damage, but there's lots",
-    "It came from a dino",
-    "Ow that hurts",
-    "Gives your other petals more energy",
-    "Poor snail",
-    "Splits in 4. Or maybe 5 if you're a pro",
-    "Heals you gradually",
-    "Spawns a pet dinosaur to protect you",
-    "Increases loot pickup radius. Stacks diminishingly",
-    "Does damage to the owner and enemies in a large range",
-    "It's so light it increases your movement speed. Stacks diminishingly",
-    "It heals you",
-    "Gives the player armor. Stacks diminishingly",
-    "It slows everything down",
-    "What does this one do",
-    "Tiny rocks that stay on the ground and trip dinos",
-    "Heavy and sturdy",
-    "Increases your maximum vision range. Stacks diminishingly",
-    "This mysterious petal reverses your petal rotation",
-    "Stuns mobs and prevents them from moving",
-    "A stunning display",
-    "Your petals hate it and want to move further away. Stacks diminishingly",
-    "Home sweet home",
-    "Nice ball bro",
-    "Meat meta",
-    "Pop and you're gone. Does not stack",
-    "Spawns a pet meteor to protect you",
-    "Does more damage if target hp is below 50%",
-    "Made by the bees",
-    "Very fine",
-    "Remember to feed your pets"
+    "It's just a petal", //basic
+    "Low damage, but there's lots", //pellet
+    "It came from a dino", //fossil
+    "Ow that hurts", //stinger
+    "Gives your other petals more energy", //berry
+    "Poor snail", //shell
+    "Splits in 4. Or maybe 5 if you're a pro", //peas
+    "Heals you gradually", //leaf
+    "Spawns a pet dinosaur to protect you", //egg
+    "Increases loot pickup radius. Stacks diminishingly", //magnet
+    "Does damage to the owner and enemies in a large range", //uranium
+    "It's so light it increases your movement speed. Stacks diminishingly", //feather
+    "It heals you", //azalea
+    "Gives the player armor. Stacks diminishingly", //bone
+    "It slows everything down", //web
+    "What does this one do", //seed
+    "Tiny rocks that stay on the ground and trip dinos", //gravel
+    "Heavy and sturdy", //club
+    "Increases your maximum vision range. Stacks diminishingly", //cresst
+    "This mysterious petal reverses your petal rotation", //droplet
+    "Stuns mobs and prevents them from moving", //beak
+    "A stunning display", //lightning
+    "Your petals hate it and want to move further away. Stacks diminishingly", //third eye
+    "Home sweet home", //nest
+    "Nice ball bro", //fireball
+    "Meat meta", //meat
+    "Pop and you're gone. Does not stack", //bubble
+    "Spawns a pet meteor to protect you", //meteor
+    "Does more damage if target hp is below 50%", //mandible
+    "Made by the bees", //wax
+    "Very fine", //sand
+    "Remember to feed your pets", //mint
+    "The opposite of stinger (Credits to Swierszcz)", //rice
+    "A very special leaf that allows you to use your petals even more", //golden leaf
+    "You can't dodge this one (Credits to Swierszcz)", //missile
+    "Good for removing dead flowers (Credits to Swierszcz)", //rake
+    "This might burn (Credits to Swierszcz)", //branch
+    "A mysterious gem that makes enemies go on your side", //ruby
+    "This doesn't belong here", //square
+    "Where did you steal this from? (Credits to Lortus)", //mjolnir
+    "This petal is so big it could crush a dino (Credits to Lortus)", //moon
+    "Woah that's a big sandstorm (Credits to Lortus)", //stick
+    "This petal might transform you into a gambler (Credits to Lortus)", //hell star
+    "You might feel like a king (Credits to Lortus)", //crown
+    "Grants health regeneration for 15 seconds each time you kill a mob (Credits to Lortus)", //totem
+    "The crown of the pharaoh king, it may grant you some special abilities (Credits to Lortus)" //pharaoh crown
 };
 
 struct rr_mob_data RR_MOB_DATA[rr_mob_id_max] = {
 //   id                                     min_rarity  max_rarity              hp dmg    rad  ai_passive_rarity    ai_neutral_rarity    ai_aggro_rarity       loot
-    {rr_mob_id_triceratops,        rr_rarity_id_common, rr_rarity_id_ultimate,  45, 15, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_leaf,    0.15},{rr_petal_id_fossil,    0.05}}},
-    {rr_mob_id_trex,               rr_rarity_id_common, rr_rarity_id_ultimate,  40, 25, 32.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_unusual, {{rr_petal_id_stinger, 0.03},{rr_petal_id_egg,       0.05},{rr_petal_id_meat,      0.01}}},
-    {rr_mob_id_fern,               rr_rarity_id_common, rr_rarity_id_ultimate,  10,  5, 24.0f, rr_rarity_id_max,    rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_leaf,     0.1},{rr_petal_id_azalea,    0.25}}},
-    {rr_mob_id_tree,               rr_rarity_id_common, rr_rarity_id_ultimate, 100,  5, 64.0f, rr_rarity_id_max,    rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_leaf,     2.5},{rr_petal_id_peas,       2.5},{rr_petal_id_seed,      0.05}}},
-    {rr_mob_id_pteranodon,         rr_rarity_id_common, rr_rarity_id_ultimate,  40, 15, 20.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_rare,    {{rr_petal_id_shell,   0.05},{rr_petal_id_beak,      0.15},{rr_petal_id_nest,      0.01}}},
-    {rr_mob_id_dakotaraptor,       rr_rarity_id_common, rr_rarity_id_ultimate,  35, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_epic,    {{rr_petal_id_crest,    0.1},{rr_petal_id_feather,    0.1},{rr_petal_id_pellet,    0.05}}},
-    {rr_mob_id_pachycephalosaurus, rr_rarity_id_common, rr_rarity_id_ultimate,  35, 20, 20.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_common,  {{rr_petal_id_fossil,   0.1},{rr_petal_id_berry,      0.1},{rr_petal_id_web,       0.05}}},
-    {rr_mob_id_ornithomimus,       rr_rarity_id_common, rr_rarity_id_ultimate,  25, 10, 20.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_feather,  0.1},{rr_petal_id_droplet,   0.05},{rr_petal_id_pellet,     0.1}}},
-    {rr_mob_id_ankylosaurus,       rr_rarity_id_common, rr_rarity_id_ultimate,  50, 10, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_club,    0.15},{rr_petal_id_gravel,    0.05},{rr_petal_id_bubble,     0.1}}},
-    {rr_mob_id_meteor,             rr_rarity_id_common, rr_rarity_id_ultimate, 100, 10, 32.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_magnet,   0.5},{rr_petal_id_uranium,   0.05},{rr_petal_id_fireball,   1.0},{rr_petal_id_meteor, 2.0}}},
-    {rr_mob_id_quetzalcoatlus,     rr_rarity_id_common, rr_rarity_id_ultimate,  65, 20, 28.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_common,  {{rr_petal_id_beak,    0.05},{rr_petal_id_fossil,     0.1},{rr_petal_id_lightning, 0.01}}},
-    {rr_mob_id_edmontosaurus,      rr_rarity_id_common, rr_rarity_id_ultimate,  50, 15, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_bone,    0.01},{rr_petal_id_fossil,     0.1},{rr_petal_id_third_eye, 0.05}}},
-    {rr_mob_id_ant,                rr_rarity_id_common, rr_rarity_id_ultimate,  10, 10, 20.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_pellet,   0.1},{rr_petal_id_leaf,       0.1},{rr_petal_id_mandible,  0.05}}},
-    {rr_mob_id_hornet,             rr_rarity_id_common, rr_rarity_id_ultimate,  28, 25, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_stinger,  0.1},{rr_petal_id_crest,     0.05}}},
-    {rr_mob_id_dragonfly,          rr_rarity_id_common, rr_rarity_id_ultimate,  20, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_pellet,   0.1},{rr_petal_id_magnet,    0.05}}},
-    {rr_mob_id_honeybee,           rr_rarity_id_common, rr_rarity_id_ultimate,  12, 25, 22.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_wax,     0.05},{rr_petal_id_stinger,   0.05}}},
-    {rr_mob_id_beehive,            rr_rarity_id_common, rr_rarity_id_ultimate,   0,  0, 45.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_wax,     0.05},{rr_petal_id_azalea,    0.05}}},
-    {rr_mob_id_spider,             rr_rarity_id_common, rr_rarity_id_ultimate,  20, 25, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_web,      0.1},{rr_petal_id_third_eye, 0.01}}},
-    {rr_mob_id_house_centipede,    rr_rarity_id_common, rr_rarity_id_ultimate,  25, 10, 23.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_peas,     0.1},{rr_petal_id_sand,      0.05}}},
-    {rr_mob_id_lanternfly,         rr_rarity_id_common, rr_rarity_id_ultimate,  20, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_mint,     0.1},{rr_petal_id_sand,      0.05}}},
+    {rr_mob_id_triceratops,        rr_rarity_id_common, rr_rarity_id_max - 1,   45, 15, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_leaf,           0.15},{rr_petal_id_fossil,    0.05}}},
+    {rr_mob_id_trex,               rr_rarity_id_common, rr_rarity_id_max - 1,   40, 25, 32.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_unusual, {{rr_petal_id_stinger,        0.03},{rr_petal_id_egg,       0.05},{rr_petal_id_meat,      0.01}}},
+    {rr_mob_id_fern,               rr_rarity_id_common, rr_rarity_id_max - 1,   10,  5, 24.0f, rr_rarity_id_max,    rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_leaf,            0.1},{rr_petal_id_azalea,    0.25}}},
+    {rr_mob_id_tree,               rr_rarity_id_common, rr_rarity_id_max - 1,  100,  5, 64.0f, rr_rarity_id_max,    rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_golden_leaf,    0.05},{rr_petal_id_peas,       2.5},{rr_petal_id_seed,      0.05}}},
+    {rr_mob_id_pteranodon,         rr_rarity_id_common, rr_rarity_id_max - 1,   40, 15, 20.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_rare,    {{rr_petal_id_shell,          0.05},{rr_petal_id_beak,      0.15},{rr_petal_id_nest,      0.01}}},
+    {rr_mob_id_dakotaraptor,       rr_rarity_id_common, rr_rarity_id_max - 1,   35, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_epic,    {{rr_petal_id_crest,           0.1},{rr_petal_id_feather,    0.1},{rr_petal_id_pellet,    0.05}}},
+    {rr_mob_id_pachycephalosaurus, rr_rarity_id_common, rr_rarity_id_max - 1,   35, 20, 20.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_common,  {{rr_petal_id_fossil,          0.1},{rr_petal_id_berry,      0.1},{rr_petal_id_web,       0.05}}},
+    {rr_mob_id_ornithomimus,       rr_rarity_id_common, rr_rarity_id_max - 1,   25, 10, 20.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_feather,         0.1},{rr_petal_id_droplet,   0.05},{rr_petal_id_pellet,     0.1}}},
+    {rr_mob_id_ankylosaurus,       rr_rarity_id_common, rr_rarity_id_max - 1,   50, 10, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_club,           0.15},{rr_petal_id_gravel,    0.05},{rr_petal_id_bubble,     0.1}}},
+    {rr_mob_id_meteor,             rr_rarity_id_common, rr_rarity_id_max - 1,  100, 10, 32.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_magnet,          0.5},{rr_petal_id_uranium,   0.05},{rr_petal_id_fireball,   1.0},{rr_petal_id_meteor, 2.0}}},
+    {rr_mob_id_quetzalcoatlus,     rr_rarity_id_common, rr_rarity_id_max - 1,   65, 20, 28.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_common,  {{rr_petal_id_beak,           0.05},{rr_petal_id_fossil,     0.1},{rr_petal_id_lightning, 0.01}}},
+    {rr_mob_id_edmontosaurus,      rr_rarity_id_common, rr_rarity_id_max - 1,   50, 15, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_bone,           0.01},{rr_petal_id_fossil,     0.1},{rr_petal_id_third_eye, 0.05}}},
+    {rr_mob_id_ant,                rr_rarity_id_common, rr_rarity_id_max - 1,   10, 10, 20.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_pellet,          0.1},{rr_petal_id_leaf,       0.1},{rr_petal_id_mandible,  0.05}}},
+    {rr_mob_id_hornet,             rr_rarity_id_common, rr_rarity_id_max - 1,   28, 25, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_stinger,         0.1},{rr_petal_id_crest,     0.05},{rr_petal_id_missile,   0.3 }}},
+    {rr_mob_id_dragonfly,          rr_rarity_id_common, rr_rarity_id_max - 1,   20, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_pellet,          0.1},{rr_petal_id_magnet,    0.05}}},
+    {rr_mob_id_honeybee,           rr_rarity_id_common, rr_rarity_id_max - 1,   12, 25, 22.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_wax,            0.05},{rr_petal_id_stinger,   0.05}}},
+    {rr_mob_id_beehive,            rr_rarity_id_common, rr_rarity_id_max - 1,    0,  0, 45.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_wax,            0.05},{rr_petal_id_azalea,    0.05}}},
+    {rr_mob_id_spider,             rr_rarity_id_common, rr_rarity_id_max - 1,   20, 25, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_web,             0.1},{rr_petal_id_third_eye, 0.01}}},
+    {rr_mob_id_house_centipede,    rr_rarity_id_common, rr_rarity_id_max - 1,   25, 10, 23.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_peas,            0.1},{rr_petal_id_sand,      0.05}}},
+    {rr_mob_id_lanternfly,         rr_rarity_id_common, rr_rarity_id_max - 1,   20, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_mint,            0.1},{rr_petal_id_sand,      0.05}}},
+    {rr_mob_id_pectinodon,         rr_rarity_id_common, rr_rarity_id_max - 1,   35, 10, 25.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,     {{rr_petal_id_branch,         0.05},{rr_petal_id_feather,    0.1},{rr_petal_id_wax,       0.05}}},
+    {rr_mob_id_square,             rr_rarity_id_common, rr_rarity_id_max - 1,   20,  5, 20.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_square,          1.0}}},
+    {rr_mob_id_sandstorm,          rr_rarity_id_common, rr_rarity_id_max - 1,   25, 15, 40.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,     {{rr_petal_id_sand,           0.10},{rr_petal_id_stick,    0.05}}},
+    {rr_mob_id_kelp,               rr_rarity_id_common, rr_rarity_id_max - 1,  10,  5, 24.0f, rr_rarity_id_max,    rr_rarity_id_max,    rr_rarity_id_max,      {{rr_petal_id_leaf,            0.1},{rr_petal_id_azalea,    0.25}}},
+    {rr_mob_id_king_mackarel,      rr_rarity_id_common, rr_rarity_id_max - 1,  35, 15, 28.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,      {{rr_petal_id_shell,          0.05},{rr_petal_id_bubble,    0.10},{rr_petal_id_meat,     0.01}}},
+    {rr_mob_id_seagull,            rr_rarity_id_common, rr_rarity_id_max - 1,  20, 10, 22.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,      {{rr_petal_id_feather,         0.1},{rr_petal_id_beak,      0.10},{rr_petal_id_nest,     0.01}}},
+    {rr_mob_id_sea_snail,          rr_rarity_id_common, rr_rarity_id_max - 1,  50,  8, 30.0f, rr_rarity_id_common, rr_rarity_id_max,    rr_rarity_id_max,      {{rr_petal_id_shell,           0.1},{rr_petal_id_bubble,    0.05}}},
+    {rr_mob_id_whirlpool,          rr_rarity_id_common, rr_rarity_id_max - 1,  54, 18, 30.0f, rr_rarity_id_common, rr_rarity_id_common, rr_rarity_id_max,      {{rr_petal_id_droplet,        0.10},{rr_petal_id_stick,     0.05}}},
 };
 
 char const *RR_MOB_NAMES[rr_mob_id_max] = {
 "Triceratops","T-Rex","Fern","Tree","Pteranodon","Dakotaraptor",
 "Pachycephalosaurus","Ornithomimus","Ankylosaurus","Meteor",
 "Quetzalcoatlus","Edmontosaurus","Ant","Hornet","Dragonfly",
-"Honeybee","Beehive","Spider","House Centipede","Lanternfly"
+"Honeybee","Beehive","Spider","House Centipede","Lanternfly",
+"Pectinodon", "Square", "Sandstorm", "Kelp", "King Mackarel",
+"Seagull", "Sea Snail", "Whirlpool"
 };
 
 uint32_t RR_MOB_DIFFICULTY_COEFFICIENTS[rr_mob_id_max] = {
-    3, //tric
-    4, //trex
-    1, //fern
-    2, //tree
-    5, //pter
-    5, //dako
-    3, //pachy
-    2, //ornith
-    4, //anky
-    1, //meteor
-    5, //quetz
-    3, //edmo
+    3,   //tric
+    4,   //trex
+    1,   //fern
+    2,   //tree
+    5,   //pter
+    5,   //dako
+    3,   //pachy
+    2,   //ornith
+    4,   //anky
+    1,   //meteor
+    5,   //quetz
+    3,   //edmo
+    0,   //ant
+    0,   //hornet
+    0,   //dragonfly
+    0,   //honeybee
+    0,   //beehive
+    0,   //spider
+    0,   //house_centipede
+    0,   //lanternfly
+    5,  // pectinodon
+    0,   // square
+    3,   // sandstorm
+    1,   // kelp
+    3,   // king mackarel
+    2,   // seagull
+    1,   // sea snail
+    4,   // whirlpool
 };
 
 double RR_HELL_CREEK_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max] = {
@@ -184,30 +243,117 @@ double RR_HELL_CREEK_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max] = {
     1,    //meteor
     75,   //quetz
     25,   //edmo
+    0,    //ant
+    0,    //hornet
+    0,    //dragonfly
+    0,    //honeybee
+    0,    //beehive
+    0,    //spider
+    0,    //house_centipede
+    0,    //lanternfly
+    15,    // pectinodon
+    0.0001,   // square
+    0,    // sandstorm
+    0,    // kelp
+    0,    // king mackarel
+    0,    // seagull
+    0,    // sea snail
+    0,    // whirlpool
+};
+double RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max] = {
+    0,    //tric
+    0,    //trex
+    10,   //fern
+    0.5,  //tree
+    0,    //pter
+    0,    //dako
+    0,    //pachy
+    0,    //ornith
+    0,    //anky
+    0.5,  //meteor
+    0,    //quetz
+    0,    //edmo
+    70,   //ant
+    75,   //hornet
+    40,   //dragonfly
+    40,   //honeybee
+    5,    //beehive
+    10,   //spider
+    5,    //house_centipede
+    25,   //lanternfly
+    25,   // pectinodon
+    0.0001,   // square
+    0,    // sandstorm
+    0,    // kelp
+    0,    // king mackarel
+    0,    // seagull
+    0,    // sea snail
+    0,    // whirlpool
+};
+double RR_OCEAN_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max] = {
+    0,    //tric
+    0,    //trex
+    0,    //fern
+    0,    //tree
+    0,    //pter
+    0,    //dako
+    0,    //pachy
+    0,    //ornith
+    0,    //anky
+    0,    //meteor
+    0,    //quetz
+    0,    //edmo
+    0,    //ant
+    0,    //hornet
+    0,    //dragonfly
+    0,    //honeybee
+    0,    //beehive
+    0,    //spider
+    0,    //house_centipede
+    0,    //lanternfly
+    0,    // pectinodon
+    0.0001,   // square
+    0,    // sandstorm
+    50,   // kelp
+    50,   // king mackarel
+    50,   // seagull
+    50,   // sea snail
+    50,   // whirlpool
 };
 
-double RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 10};
-
 struct rr_petal_rarity_scale RR_PETAL_RARITY_SCALE[rr_rarity_id_max] = {
-    {1,    240, 45 },
-    {1.8,  120, 60 },
-    {3.5,  60,  75 },
-    {6.8,  30,  100},
-    {12.5, 15,  125},
-    {24.5, 7.5, 150},
-    {60,   2.5, 200},
-    {180,  0.5, 250},
+//   heal   seed reload  web size
+    {1,     240,         45,        }, // rr_rarity_id_common,
+    {1.8,   120,         60,        }, // rr_rarity_id_unusual,
+    {3.5,   60,          75,        }, // rr_rarity_id_rare,
+    {6.8,   30,          100,       }, // rr_rarity_id_epic,
+    {12.5,  15,          125,       }, // rr_rarity_id_legendary,
+    {24.5,  7.5,         150,       }, // rr_rarity_id_mythic,
+    {60,    2.5,         200,       }, // rr_rarity_id_exotic,
+    {180,   0.5,         250,       }, // rr_rarity_id_ultimate,
+};
+
+float const RR_TOTEM_REGEN_RATES[rr_rarity_id_max] = {
+    1.0f,     // common
+    3.0f,     // unusual
+    9.0f,     // rare
+    27.0f,    // epic
+    81.0f,    // legendary
+    243.0f,   // mythic
+    420.9f,   // exotic
+    729.0f,   // ancient
 };
 
 struct rr_mob_rarity_scale RR_MOB_RARITY_SCALING[rr_rarity_id_max] = {
-    {1,      1,    1  },
-    {2.4,    1.7,  1.2},
-    {6,      2.9,  1.5}, 
-    {14.4,   5,    2  },
-    {40,     8.5,  2.8},
-    {192,    14.5, 4  },
-    {2560,   24.6, 5.5},
-    {38400,  42,   7  },
+//  {hp              dmg            size                       }, // HITBOXES/SIZE
+    {1,              1,             1                          }, // rr_rarity_id_common,
+    {2.4,            1.7,           1.2                        }, // rr_rarity_id_unusual,
+    {6,              2.9,           1.5                        }, // rr_rarity_id_rare,
+    {14.4,           5,             2                          }, // rr_rarity_id_epic,
+    {40,             8.5,           2.8                        }, // rr_rarity_id_legendary,
+    {192,            14.5,          4                          }, // rr_rarity_id_mythic,
+    {2560,           24.6,          5.5                        }, // rr_rarity_id_exotic,
+    {38400,          42,            7                          }, // rr_rarity_id_ultimate,
 };
 // clang-format on
 
@@ -270,6 +416,8 @@ static void init_game_coefficients()
             RR_HELL_CREEK_MOB_ID_RARITY_COEFFICIENTS[mob - 1];
         RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[mob] +=
             RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[mob - 1];
+        RR_OCEAN_MOB_ID_RARITY_COEFFICIENTS[mob] +=
+            RR_OCEAN_MOB_ID_RARITY_COEFFICIENTS[mob - 1];
     }
     for (uint64_t mob = 0; mob < rr_mob_id_max; ++mob)
     {
@@ -277,6 +425,8 @@ static void init_game_coefficients()
             RR_HELL_CREEK_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max - 1];
         RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[mob] /=
             RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max - 1];
+        RR_OCEAN_MOB_ID_RARITY_COEFFICIENTS[mob] +=
+            RR_OCEAN_MOB_ID_RARITY_COEFFICIENTS[mob - 1];
     }
 }
 
@@ -456,6 +606,8 @@ void rr_static_data_init()
         RR_CRAFT_CHANCES[r] = get_prd_base(RR_BASE_CRAFT_CHANCES[r]);
     init_game_coefficients();
     init(HELL_CREEK);
+    init(GARDEN);
+    init(OCEAN);
     init(BURROW);
     init(PVP);
 #ifdef RR_SERVER
@@ -562,49 +714,90 @@ RR_DEFINE_MAZE(HELL_CREEK, 80) = {
 {_,L,L,L,L,L,L,L,L,_,m,m,m,_,_,_,M,_,_,M,M,M,M,M,_,_,M,_,_,_,x,x,x,x,X,X,X,X,X,_}, // 38
 {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}, // 39
 };
-RR_DEFINE_MAZE(PVP, 80) = {
-//                     11  13  15  17  19  21  23  25  27  29  31  33  35  37  39
-// 1 2 3 4 5 6 7 8 9 10  12  14  16  18  20  22  24  26  28  30  32  34  36  38
-{_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}, // 0
-{_,_,_,_,_,R,R,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}, // 1
-{_,_,_,R,R,R,R,R,_,_,R,R,R,_,_,_,_,_,r,r,r,_,_,_,_,_,r,_,_,_,_,U,U,U,U,U,U,_,_,_}, // 2
-{_,_,R,R,R,R,R,R,_,R,R,R,R,R,R,_,_,_,r,r,r,r,r,_,_,r,r,r,r,U,U,U,U,U,U,U,U,U,U,_}, // 3
-{_,_,_,R,R,R,R,R,_,_,R,R,R,R,R,R,_,r,r,r,r,r,_,_,r,r,r,_,_,U,U,U,_,U,U,U,U,U,U,_}, // 4
-{_,R,_,R,R,R,R,R,R,_,_,R,R,R,R,R,_,r,r,r,r,_,_,r,r,r,_,_,_,_,U,U,_,_,_,_,U,U,U,_}, // 5
-{_,R,_,_,R,R,R,R,R,R,_,R,R,R,R,R,_,_,r,r,_,_,r,r,r,_,_,r,r,_,_,U,U,U,U,_,_,_,_,_}, // 6
-{_,R,R,_,_,_,R,_,_,_,_,_,_,R,r,_,_,_,r,r,r,r,r,r,_,_,r,r,r,r,_,U,U,U,U,U,U,_,_,_}, // 7
-{_,R,R,R,R,R,R,R,R,R,R,R,R,r,r,r,r,r,r,r,r,r,r,_,_,r,r,r,r,r,_,_,U,U,U,U,U,U,_,_}, // 8
-{_,R,R,R,R,R,R,R,_,_,_,_,_,_,_,_,_,_,_,_,_,r,r,r,r,r,r,r,r,r,r,_,U,U,U,U,U,U,_,_}, // 9
-{_,R,R,R,R,R,R,R,R,R,R,R,R,R,_,_,_,u,u,u,_,_,_,_,_,_,_,_,_,r,r,_,U,U,U,U,U,U,_,_}, // 10
-{_,R,R,R,R,R,R,R,R,R,R,R,R,R,R,_,_,u,u,u,u,u,U,U,U,U,U,U,_,_,_,_,U,U,U,U,U,U,_,_}, // 11
-{_,_,R,R,R,R,R,R,R,R,R,R,R,R,R,R,_,u,u,u,u,_,_,_,U,U,U,U,U,U,U,U,U,U,U,U,U,U,_,_}, // 12
-{_,_,R,R,R,R,R,R,R,R,R,R,R,R,R,R,_,u,u,_,_,_,u,_,_,_,U,U,_,_,_,_,U,U,U,U,U,U,_,_}, // 13
-{_,_,_,R,R,R,R,R,R,R,R,R,R,R,R,_,_,u,_,_,u,u,u,u,u,_,U,_,_,c,c,_,_,U,U,U,U,_,_,_}, // 14
-{_,R,_,_,R,R,R,R,R,R,R,R,R,_,_,_,_,u,u,u,u,u,u,u,u,_,U,_,c,c,c,c,_,_,U,U,U,_,L,_}, // 15
-{_,R,R,_,_,R,R,R,R,R,R,_,_,_,R,R,_,u,_,u,u,u,u,u,u,_,_,_,c,c,c,c,c,_,_,_,_,_,L,_}, // 16
-{_,R,R,R,_,_,R,R,R,R,_,_,R,R,R,R,_,u,_,u,u,u,u,u,_,_,_,C,C,c,c,c,_,_,L,L,L,L,L,_}, // 17
-{_,R,R,R,R,_,_,R,R,_,_,R,R,R,R,R,_,u,_,u,u,u,_,_,_,C,C,C,_,_,_,_,_,L,L,L,L,L,L,_}, // 18
-{_,R,R,R,R,R,_,R,R,_,R,R,R,R,R,R,_,u,_,u,_,_,_,C,C,C,C,_,_,L,L,L,L,L,L,L,L,L,L,_}, // 19
-{_,R,R,R,R,R,R,R,R,R,R,R,R,R,R,R,_,u,_,_,_,C,C,C,C,C,_,_,L,L,_,_,L,L,L,L,L,L,L,_}, // 20
-{_,e,R,R,R,R,R,R,R,R,R,R,R,R,R,R,_,u,C,C,C,C,C,C,_,_,_,L,L,L,L,_,L,L,L,L,L,L,L,_}, // 21
-{_,e,e,R,R,R,R,R,R,R,R,R,R,e,e,e,_,u,_,_,_,_,_,_,_,m,_,L,L,L,L,_,_,L,L,L,L,L,L,_}, // 22
-{_,e,e,e,R,R,R,R,R,R,R,R,e,e,e,e,_,u,_,_,_,_,_,A,_,m,L,L,L,L,L,L,_,L,L,L,L,L,L,_}, // 23
-{_,e,e,e,e,R,R,R,R,R,R,e,e,e,e,e,_,u,_,_,u,u,_,_,_,m,_,L,L,L,L,L,_,L,L,L,L,L,L,_}, // 24
-{_,_,e,e,e,e,R,R,R,R,e,e,e,e,e,e,_,u,_,u,u,u,u,u,_,_,_,L,L,L,L,L,_,_,_,l,_,_,L,_}, // 25
-{_,_,_,e,e,e,e,e,e,e,e,e,e,e,e,e,_,u,u,u,u,u,u,u,u,u,_,L,L,L,_,_,_,l,l,l,l,_,L,_}, // 26
-{_,_,_,_,e,e,e,e,e,e,e,e,e,e,e,e,_,u,_,_,_,u,u,u,u,u,_,_,_,_,_,l,l,l,l,l,l,_,_,_}, // 27
-{_,_,_,_,_,e,e,e,e,e,e,e,e,e,e,_,_,u,u,u,_,_,u,u,u,_,_,E,E,_,_,l,l,l,l,l,l,l,l,_}, // 28
-{_,_,_,_,_,_,e,e,e,e,e,e,e,_,_,_,u,u,u,u,u,_,_,_,_,_,E,E,E,E,_,_,_,l,l,l,l,l,l,_}, // 29
-{_,_,_,e,e,_,_,_,_,e,e,e,_,_,_,u,u,u,u,u,u,u,_,E,E,E,E,E,E,E,E,E,_,_,l,l,l,l,l,_}, // 30
-{_,_,e,e,e,e,e,e,_,_,e,e,_,e,_,u,u,u,u,u,u,_,_,E,E,E,E,E,E,E,E,E,_,_,l,_,_,_,l,_}, // 31
-{_,e,e,e,e,e,e,e,e,e,e,e,e,e,_,_,u,u,u,u,u,_,E,E,E,E,E,E,E,E,E,_,_,l,l,l,l,_,_,_}, // 32
-{_,e,e,e,e,e,e,e,e,e,_,e,e,e,e,_,_,u,u,_,_,_,E,E,E,E,E,E,E,E,_,_,l,l,l,l,l,l,_,_}, // 33
-{_,e,e,e,e,e,e,e,e,_,_,e,e,e,e,e,_,_,_,_,E,_,_,_,E,E,E,E,E,E,_,l,l,l,l,l,l,l,_,_}, // 34
-{_,_,e,e,e,e,e,e,e,_,e,e,e,e,e,e,_,_,E,E,E,E,E,_,_,_,E,E,_,_,_,E,l,l,l,l,l,l,l,_}, // 35
-{_,_,_,e,e,e,e,e,_,_,e,e,e,e,e,e,E,_,_,E,E,E,E,E,E,_,E,E,_,E,E,E,E,l,l,l,l,l,l,_}, // 36
-{_,_,_,_,e,e,_,_,_,e,e,e,e,e,e,E,E,E,E,E,E,E,E,E,E,E,E,E,E,E,E,E,E,E,l,l,l,l,l,_}, // 37
-{_,_,_,_,_,_,_,e,e,e,e,e,e,e,e,_,_,_,_,E,E,E,E,E,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}, // 38
-{_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}, // 39
+RR_DEFINE_MAZE(GARDEN, 82) = {
+     {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,L,L,L,L,L,L,L,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,_,_,l,l,l,L,L,L,L,L,L,L,L,L,L,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,_,l,l,l,l,_,_,L,L,_,_,L,L,L,L,L,_,_,x,M,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,l,l,l,l,_,_,_,_,L,_,_,_,L,L,L,L,_,_,M,M,M,M,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,l,l,l,l,l,_,_,_,l,_,_,L,L,_,_,_,_,L,L,L,_,M,M,M,M,M,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,l,l,l,l,l,l,l,l,l,l,_,_,_,L,L,_,_,_,_,L,L,_,_,M,M,M,M,M,_,_,_,_,_},
+     {_,_,_,_,_,_,l,l,l,l,_,_,l,l,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,M,M,_,M,M,M,_,_,_,_},
+     {_,_,_,_,_,_,l,l,l,_,_,l,l,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,M,_,_,M,M,_,_,_,_},
+     {_,_,_,_,_,_,_,l,l,_,_,_,_,_,_,_,l,l,_,l,l,l,l,l,_,_,_,L,L,L,_,M,_,_,M,M,M,_,_,_},
+     {_,_,_,_,_,_,_,_,E,_,_,_,_,_,l,l,l,l,l,l,l,l,l,l,l,l,_,_,_,L,_,M,_,_,_,M,M,_,_,_},
+     {_,_,_,_,l,l,_,_,E,E,_,_,E,l,l,l,l,l,l,l,l,l,l,l,l,L,L,L,L,L,_,M,M,_,_,M,M,_,_,_},
+     {_,_,_,l,l,l,E,E,E,E,E,E,E,E,l,l,l,l,_,_,_,_,_,_,L,L,L,L,L,L,_,M,M,_,_,_,M,M,_,_},
+     {_,_,_,l,l,l,l,_,_,E,E,E,E,E,E,l,_,_,_,_,_,_,_,_,_,_,L,L,L,L,_,_,M,_,_,_,M,M,_,_},
+     {_,_,_,l,l,l,_,_,_,E,E,E,E,E,_,_,_,_,_,x,x,x,x,_,_,_,_,L,L,L,L,_,M,M,_,_,M,M,_,_},
+     {_,_,l,l,l,l,_,_,E,E,E,E,E,_,_,_,x,x,x,x,x,x,x,x,_,_,_,_,L,L,L,_,_,m,_,_,M,M,_,_},
+     {_,_,l,l,l,_,_,E,E,E,E,_,_,_,x,x,x,x,x,_,_,x,x,_,_,_,_,_,_,L,m,m,_,_,m,_,M,M,M,_},
+     {_,_,l,l,l,_,_,E,E,E,_,_,_,X,X,x,x,x,_,_,_,x,x,_,_,_,M,_,_,_,m,m,m,_,m,m,m,M,M,_},
+     {_,l,l,l,_,_,_,e,e,E,_,_,X,X,X,X,x,_,_,_,x,x,M,_,_,_,M,M,_,_,m,m,m,_,m,m,m,m,M,_},
+     {_,l,l,l,_,_,e,e,e,e,_,_,X,X,X,X,_,_,_,_,x,M,M,_,_,_,M,M,_,_,_,m,m,m,m,_,_,M,M,_},
+     {_,l,l,l,_,_,e,e,e,_,_,X,X,X,X,X,_,_,_,_,M,M,M,M,_,_,M,M,_,_,_,m,m,m,_,_,_,M,M,_},
+     {_,l,l,l,_,_,e,e,e,_,_,X,_,_,_,X,X,_,_,_,_,M,M,M,_,M,M,M,M,_,_,_,m,m,_,_,M,M,M,_},
+     {_,l,l,l,_,_,R,R,e,_,_,X,_,_,_,_,X,_,_,_,_,_,M,M,M,M,M,M,M,M,_,_,m,m,_,_,M,M,_,_},
+     {_,_,l,l,_,_,R,R,R,R,_,X,X,_,_,_,X,X,_,_,_,_,_,M,M,M,M,M,M,M,_,_,m,m,_,_,M,M,_,_},
+     {_,_,L,l,_,_,R,R,R,R,_,X,X,_,_,_,_,X,X,_,_,_,_,_,_,M,M,M,M,M,M,m,m,m,_,_,M,M,_,_},
+     {_,_,L,L,L,_,e,R,R,u,_,_,X,X,_,_,_,X,X,X,_,_,_,_,_,_,_,M,M,M,M,M,m,_,_,M,M,M,_,_},
+     {_,_,_,L,L,_,R,R,u,u,_,_,_,X,X,X,X,X,X,X,_,_,_,_,_,_,_,_,_,M,M,M,M,_,_,M,M,_,_,_},
+     {_,_,_,L,L,_,_,u,u,u,_,_,_,X,X,X,X,X,X,_,_,_,X,X,X,X,_,_,_,_,M,M,_,_,_,M,M,_,_,_},
+     {_,_,_,L,L,_,_,u,u,u,_,_,_,_,X,X,X,X,_,_,_,X,X,X,X,X,X,_,_,_,M,M,_,_,M,M,M,_,_,_},
+     {_,_,_,_,L,_,_,u,u,u,u,_,_,_,A,a,A,a,_,_,_,x,X,X,X,X,X,_,_,_,M,_,_,_,M,M,_,_,_,_},
+     {_,_,_,_,L,L,_,_,u,u,u,_,_,_,_,a,A,_,_,_,x,x,x,X,X,X,X,_,_,_,M,_,_,M,M,M,_,_,_,_},
+     {_,_,_,_,_,L,_,_,u,u,_,_,_,_,_,_,_,_,_,_,x,x,x,x,X,X,_,_,_,_,M,M,_,_,M,M,_,_,_,_},
+     {_,_,_,_,_,L,L,_,_,_,_,_,_,m,m,m,m,_,_,_,x,x,x,x,x,X,_,_,_,M,M,M,M,M,M,_,_,_,_,_},
+     {_,_,_,_,_,_,L,L,L,m,m,m,m,m,m,m,m,m,_,_,_,x,x,x,_,_,_,_,_,M,M,M,M,M,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,L,m,m,m,m,m,m,m,m,m,m,m,_,_,x,x,_,_,_,_,_,M,M,M,M,M,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,m,m,m,m,m,m,m,m,m,m,m,_,_,x,x,_,_,x,x,M,M,M,M,M,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,m,m,m,m,m,m,m,m,M,M,_,x,x,x,x,x,x,x,M,M,_,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,_,_,m,m,m,m,M,M,M,_,_,x,x,x,x,x,x,_,_,_,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,M,M,M,M,_,x,x,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+     {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
+};
+RR_DEFINE_MAZE(OCEAN, 82) = {
+    {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+    {_,_,_,_,_,_,_,_,_,_,_,_,l,l,l,l,l,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_},
+    {_,_,_,_,l,l,l,l,_,_,l,l,l,l,l,l,l,l,_,_,_,_,_,_,e,e,_,_,e,e,_,_,_,_,_,_,_,_,_,_,_},
+    {_,_,_,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,_,_,_,e,e,e,e,e,e,e,_,_,_,_,_,_,_,_,_,_,_},
+    {_,_,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,_,_,_,_,_,_,_,_,_},
+    {_,_,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,e,e,e,_,_,_,_,_,_,_},
+    {_,_,_,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,e,e,e,_,_,_,_,_,_,_},
+    {_,_,_,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,e,e,e,_,_,_,_,_,_,_},
+    {_,_,_,_,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,e,e,e,e,_,_,_,_,_,_},
+    {_,_,_,_,l,l,l,l,l,m,m,m,m,m,m,m,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,e,e,e,c,c,_,_,_,_,_},
+    {_,_,_,m,m,m,m,m,m,m,m,m,m,m,m,m,l,l,l,l,l,e,e,e,e,e,e,e,e,e,e,e,c,c,c,c,_,_,_,_,_},
+    {_,_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,l,l,l,l,e,e,e,e,e,e,e,e,e,e,c,c,c,c,c,_,_,_,_,_},
+    {_,_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,l,l,l,_,_,_,e,e,e,e,e,e,e,c,c,c,c,c,c,c,_,_,_,_},
+    {_,_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,_,_,_,_,e,e,e,e,e,e,c,c,c,c,c,c,c,c,_,_,_},
+    {_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,_,_,_,_,e,e,e,e,c,c,c,c,c,c,c,c,c,_,_,_},
+    {_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,_,_,_,_,e,e,e,e,c,c,c,c,c,c,c,c,c,c,_,_},
+    {_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,_,_,u,u,u,u,e,e,c,c,c,c,c,c,c,c,c,_,_},
+    {_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,_,_,u,u,u,u,u,c,c,c,c,c,c,c,c,c,c,_,_},
+    {_,_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,_,u,u,u,u,u,u,c,c,c,c,c,c,c,c,c,c,c,_},
+    {_,_,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,_,u,u,u,u,u,u,c,c,c,c,c,c,c,c,c,c,c,_},
+    {_,_,x,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,u,u,u,u,u,u,u,u,c,c,c,c,c,c,c,c,c,c,c},
+    {_,_,x,x,x,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,_,_,u,u,u,u,u,u,u,u,c,c,c,c,c,c,c,c,c,c,_},
+    {_,_,x,x,x,x,x,x,m,m,m,m,m,m,m,m,m,x,x,_,_,_,u,u,u,u,u,u,u,u,c,c,c,c,c,c,c,c,c,_,_},
+    {_,_,x,x,x,x,x,x,x,x,m,m,m,m,m,x,x,x,x,_,_,u,u,u,u,u,u,u,u,u,c,c,c,c,c,c,c,c,_,_,_},
+    {_,_,_,x,x,x,x,x,x,x,x,x,x,x,x,x,x,x,_,_,_,u,u,u,u,u,u,u,u,u,c,c,c,c,c,c,c,c,_,_,_},
+    {_,_,_,_,x,x,x,x,x,x,x,x,x,x,x,x,x,_,_,_,_,_,u,u,u,u,u,u,u,u,u,c,c,c,c,c,c,c,_,_,_},
+    {_,_,_,_,_,x,x,x,x,x,x,x,x,x,x,x,x,x,_,_,_,_,r,r,u,u,u,u,u,u,u,c,u,u,c,c,c,_,_,_,_},
+    {_,_,_,_,_,_,x,x,x,_,_,x,x,x,x,x,x,x,_,_,_,r,r,r,r,r,u,u,u,u,u,u,u,u,u,u,u,_,_,_,_},
+    {_,_,_,_,_,_,_,_,_,_,_,_,x,x,x,x,_,_,_,_,r,r,r,r,r,r,r,r,r,r,u,u,u,u,u,u,u,u,u,_,_},
+    {_,_,_,_,_,_,e,e,_,_,_,_,_,_,_,_,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,u,u,u,u,u,u,u,_,_},
+    {_,_,_,_,e,e,e,e,e,_,_,_,_,_,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,u,u,u,u,u,_},
+    {_,_,e,e,e,e,e,e,e,e,e,_,_,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,u,u,u,u,_},
+    {_,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,u,_,_},
+    {_,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,_,_},
+    {_,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,r,_,_,_},
+    {_,_,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,r,r,_,_,_,_},
+    {_,_,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,r,r,_,_,_,_,_,_},
+    {_,_,_,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,e,r,r,r,r,r,r,r,r,r,r,_,_,_,_,_,_,_},
+    {_,_,_,_,e,e,e,e,e,e,_,_,e,e,e,e,e,e,e,e,_,_,_,_,_,r,r,r,r,r,r,r,_,_,_,_,_,_,_,_,_},
+    {_,_,_,_,_,_,e,e,_,_,_,_,_,_,e,e,_,_,_,_,_,_,_,_,_,_,_,r,r,_,_,_,_,_,_,_,_,_,_,_,_},
+    {_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_,_}
 };
 // clang-format on
 RR_DEFINE_MAZE(BURROW, 4) = {{1, 1}, {0, 1}};
@@ -625,25 +818,14 @@ struct rr_maze_declaration RR_MAZES[rr_biome_id_max] = {
         {1,  37, 2, 2, 1,  38, 100}, // 7
         {4,  24, 2, 2, 5,  25, 100}, // 8
     }},
-    {MAZE_ENTRY(PVP, 512), 6, {
-        {28, 15, 3, 3, 29, 16,  1},  // 0
-        {17, 10, 3, 3, 18, 11, 20},  // 1
-        {25,  2, 3, 3, 26,  3, 40},  // 2
-        { 5,  8, 3, 3,  6,  9, 60},  // 3
-        { 9, 30, 3, 3, 10, 31, 80},  // 4
-        {31, 35, 3, 3, 32, 36, 100}, // 5
-    }},
-    {MAZE_ENTRY(HELL_CREEK, 1024), 0},
+    {MAZE_ENTRY(GARDEN, 1024), 0},
+    {MAZE_ENTRY(OCEAN, 1024), 0},
     {MAZE_ENTRY(BURROW, 512), 0},
 };
 
-struct rr_biome_server RR_BIOME_SERVERS[rr_biome_id_max] = {
-    {"default",   1234,           "hc"}, // hell creek
-    {"pvp",       1235,          "pvp"}, // pvp
-    {NULL,           0,           NULL}, // garden, doesn't have a server
-    {NULL,           0,           NULL}, // beehive, lives inside other arenas
-};
-
+//rr_biome_id_hell_creek;
+//rr_biome_id_garden;
+//rr_biome_id_ocean;
 uint8_t RR_GLOBAL_BIOME = rr_biome_id_hell_creek;
 
 #undef _

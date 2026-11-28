@@ -34,6 +34,7 @@ set(SRCS
     Assets/Mob/Honeybee.c
     Assets/Mob/Hornet.c
     Assets/Mob/HouseCentipede.c
+    Assets/Mob/Lanternfly.c
     Assets/Mob/Ornithomimus.c
     Assets/Mob/Pachycephalosaurus.c
     Assets/Mob/Pteranodon.c
@@ -44,6 +45,12 @@ set(SRCS
     Assets/Mob/Fern.c
     Assets/Mob/Meteor.c
     Assets/Mob/Tree.c
+    Assets/Mob/Pectinodon.c
+    Assets/Mob/Square.c
+    Assets/Mob/Kelp.c
+    Assets/Mob/KingMackarel.c
+    Assets/Mob/Seagull.c
+    Assets/Mob/SeaSnail.c
     Assets/Tile/Garden.c
     Assets/Tile/HellCreek.c
     Assets/Tile/Ocean.c
@@ -78,13 +85,14 @@ set(SRCS
     Ui/InGame/Chat.c
     Ui/InGame/Deathscreen.c
     Ui/InGame/Loadout.c
-    Ui/InGame/Leaderboard.c
+    Ui/InGame/LoadoutDrag.c
     Ui/InGame/Minimap.c
     Ui/InGame/PetalsCollected.c
     Ui/InGame/Squad.c
     Ui/ScrollContainer.c
     Ui/TitleScreen/Account.c
     Ui/TitleScreen/BiomeButton.c
+    Ui/TitleScreen/Changelog.c
     Ui/TitleScreen/Crafting.c
     Ui/TitleScreen/DevSquadPanel.c
     Ui/TitleScreen/Discord.c

@@ -25,6 +25,1277 @@
 #define IMAGE_SIZE (256.0f)
 struct rr_renderer petal_cache;
 
+static void rr_draw_barrel_shape(struct rr_renderer *renderer, float cx, float cy,
+                                  float w, float h, float r, float bv, float bh,
+                                  uint32_t fill)
+{
+    rr_renderer_set_fill(renderer, fill);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, cx - w + r, cy - h);
+    rr_renderer_quadratic_curve_to(renderer, cx, cy - h - bv, cx + w - r, cy - h);
+    rr_renderer_quadratic_curve_to(renderer, cx + w, cy - h, cx + w, cy - h + r);
+    rr_renderer_quadratic_curve_to(renderer, cx + w + bh, cy, cx + w, cy + h - r);
+    rr_renderer_quadratic_curve_to(renderer, cx + w, cy + h, cx + w - r, cy + h);
+    rr_renderer_quadratic_curve_to(renderer, cx, cy + h + bv, cx - w + r, cy + h);
+    rr_renderer_quadratic_curve_to(renderer, cx - w, cy + h, cx - w, cy + h - r);
+    rr_renderer_quadratic_curve_to(renderer, cx - w - bh, cy, cx - w, cy - h + r);
+    rr_renderer_quadratic_curve_to(renderer, cx - w, cy - h, cx - w + r, cy - h);
+    rr_renderer_fill(renderer);
+}
+
+static void rr_draw_custom_handle(struct rr_renderer *renderer, float cx,
+                                   float y_start, float length, float w_top,
+                                   float w_bot, float r, float stripe_factor,
+                                   uint32_t fill_out, uint32_t fill_in)
+{
+    float y_end = y_start + length;
+
+    rr_renderer_set_fill(renderer, fill_out);
+    rr_renderer_set_stroke(renderer, 0xff3a270f);
+    rr_renderer_set_line_width(renderer, 0.9f);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, cx - w_top / 2, y_start);
+    rr_renderer_line_to(renderer, cx + w_top / 2, y_start);
+    rr_renderer_line_to(renderer, cx + w_bot / 2, y_end - r);
+    rr_renderer_quadratic_curve_to(renderer, cx + w_bot / 2, y_end,
+                                   cx + w_bot / 2 - r, y_end);
+    rr_renderer_line_to(renderer, cx - w_bot / 2 + r, y_end);
+    rr_renderer_quadratic_curve_to(renderer, cx - w_bot / 2, y_end,
+                                   cx - w_bot / 2, y_end - r);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+
+    float iw_top = w_top * stripe_factor;
+    float iw_bot = w_bot * stripe_factor;
+    float iy_end = y_end - (y_end - y_start) * 0.03f;
+    float ir = r * stripe_factor;
+
+    rr_renderer_set_fill(renderer, fill_in);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, cx - iw_top / 2, y_start);
+    rr_renderer_line_to(renderer, cx + iw_top / 2, y_start);
+    rr_renderer_line_to(renderer, cx + iw_bot / 2, iy_end - ir);
+    rr_renderer_quadratic_curve_to(renderer, cx + iw_bot / 2, iy_end,
+                                   cx + iw_bot / 2 - ir, iy_end);
+    rr_renderer_line_to(renderer, cx - iw_bot / 2 + ir, iy_end);
+    rr_renderer_quadratic_curve_to(renderer, cx - iw_bot / 2, iy_end,
+                                   cx - iw_bot / 2, iy_end - ir);
+    rr_renderer_fill(renderer);
+}
+
+static void rr_draw_custom_petal(struct rr_renderer *renderer, float cx, float cy,
+                                  int spikes, float outer_r, float inner_r,
+                                  float roundness, float slant,
+                                  float angle_offset, uint32_t fill,
+                                  uint32_t stroke, float stroke_width)
+{
+    rr_renderer_set_fill(renderer, fill);
+    rr_renderer_set_stroke(renderer, stroke);
+    rr_renderer_set_line_width(renderer, stroke_width);
+    rr_renderer_set_line_join(renderer, roundness > 0.0f ? 1 : 0);
+    rr_renderer_begin_path(renderer);
+
+    int num_points = spikes * 2;
+    float px[48], py[48];
+    if (num_points > 48) num_points = 48;
+
+    for (int i = 0; i < num_points; ++i)
+    {
+        float angle = angle_offset + ((float)i * (float)M_PI) / (float)spikes;
+        float r = (i % 2 != 0) ? inner_r : outer_r;
+        if (i % 2 != 0)
+            angle += slant * ((float)M_PI / (float)spikes);
+        px[i] = cx + r * cosf(angle);
+        py[i] = cy + r * sinf(angle);
+    }
+
+    float mx[48], my[48];
+    for (int i = 0; i < num_points; ++i)
+    {
+        int next = (i + 1) % num_points;
+        mx[i] = (px[i] + px[next]) / 2.0f;
+        my[i] = (py[i] + py[next]) / 2.0f;
+    }
+
+    int prev0 = num_points - 1;
+    float s0_x = px[0] + roundness * (mx[prev0] - px[0]);
+    float s0_y = py[0] + roundness * (my[prev0] - py[0]);
+    rr_renderer_move_to(renderer, s0_x, s0_y);
+
+    for (int i = 0; i < num_points; ++i)
+    {
+        int next = (i + 1) % num_points;
+        float ex = px[i] + roundness * (mx[i] - px[i]);
+        float ey = py[i] + roundness * (my[i] - py[i]);
+        float sx_next = px[next] + roundness * (mx[i] - px[next]);
+        float sy_next = py[next] + roundness * (my[i] - py[next]);
+
+        rr_renderer_quadratic_curve_to(renderer, px[i], py[i], ex, ey);
+        rr_renderer_line_to(renderer, sx_next, sy_next);
+    }
+
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+}
+
+static void rr_draw_custom_handle(struct rr_renderer *renderer, float cx,
+                                   float y_start, float length, float w_top,
+                                   float w_bot, float r, float stripe_factor,
+                                   uint32_t fill_out, uint32_t fill_in);
+
+static void rr_petal_crown_paint(struct rr_renderer *renderer, uint32_t stroke,
+                                 uint32_t fill, uint8_t hell)
+{
+    if (hell)
+    {
+        rr_renderer_set_stroke(renderer, 0xffb21a19);
+    }
+    else
+    {
+        rr_renderer_set_stroke(renderer, stroke);
+    }
+    rr_renderer_set_line_width(renderer, 2);
+    rr_renderer_set_line_join(renderer, 1);
+    if (hell)
+    {
+        rr_renderer_set_fill(renderer, 0xffdf1f20);
+    }
+    else
+    {
+        rr_renderer_set_fill(renderer, fill);
+    }
+    rr_renderer_begin_path(renderer);
+    if (hell)
+    {
+        rr_renderer_move_to(renderer, -29.4397, -17.3751);
+        rr_renderer_bezier_curve_to(renderer, -29.6136, -18.853, -30.0285, -18.5087, -29.0644, -17.3751);
+    }
+    else
+    {
+        rr_renderer_move_to(renderer, -25.5058, -3.5739);
+        rr_renderer_bezier_curve_to(renderer, -25.6797, -5.0519, -25.2845, -5.224, -24.3204, -4.0904);
+    }
+    rr_renderer_line_to(renderer, -17.5718, 3.8453);
+    rr_renderer_bezier_curve_to(renderer, -16.6077, 4.979, -16.5208, 5.718, -17.311, 6.0623);
+    rr_renderer_line_to(renderer, -22.8428, 8.4725);
+    rr_renderer_bezier_curve_to(renderer, -23.633, 8.8169, -24.1151, 8.25, -24.2889, 6.772);
+    if (hell)
+    {
+        rr_renderer_line_to(renderer, -29.4397, -17.3751);
+    }
+    else
+    {
+        rr_renderer_line_to(renderer, -25.5058, -3.5739);
+    }
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    if (hell)
+    {
+        rr_renderer_set_stroke(renderer, 0xffb21a19);
+    }
+    else
+    {
+        rr_renderer_set_stroke(renderer, stroke);
+    }
+    rr_renderer_set_line_width(renderer, 2);
+    rr_renderer_set_line_join(renderer, 1);
+    if (hell)
+    {
+        rr_renderer_set_fill(renderer, 0xffdf1f20);
+    }
+    else
+    {
+        rr_renderer_set_fill(renderer, fill);
+    }
+    rr_renderer_begin_path(renderer);
+    if (hell)
+    {
+        rr_renderer_move_to(renderer, 32.9822, -18.8202);
+        rr_renderer_bezier_curve_to(renderer, 33.9462, -19.9539, 33.1532, -19.9792, 32.9794, -18.5012);
+    }
+    else
+    {
+        rr_renderer_move_to(renderer, 25.5608, -5.6638);
+        rr_renderer_bezier_curve_to(renderer, 26.5248, -6.7976, 26.92, -6.6254, 26.7462, -5.1474);
+    }
+    rr_renderer_line_to(renderer, 25.53, 5.1986);
+    rr_renderer_bezier_curve_to(renderer, 25.3562, 6.6766, 24.8742, 7.2435, 24.0839, 6.8992);
+    rr_renderer_line_to(renderer, 18.552, 4.4892);
+    rr_renderer_bezier_curve_to(renderer, 17.7617, 4.145, 17.8486, 3.406, 18.8126, 2.2722);
+    if (hell)
+    {
+        rr_renderer_line_to(renderer, 32.9822, -18.8202);
+    }
+    else
+    {
+        rr_renderer_line_to(renderer, 25.5608, -5.6638);
+    }
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    if (hell)
+    {
+        rr_renderer_set_stroke(renderer, 0xffb21a19);
+    }
+    else
+    {
+        rr_renderer_set_stroke(renderer, stroke);
+    }
+    rr_renderer_set_line_width(renderer, 2);
+    rr_renderer_set_line_join(renderer, 1);
+    if (hell)
+    {
+        rr_renderer_set_fill(renderer, 0xffdf1f20);
+    }
+    else
+    {
+        rr_renderer_set_fill(renderer, fill);
+    }
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -16.9721, -3.5376);
+    rr_renderer_bezier_curve_to(renderer, -17.1595, -3.3848, -13.288, -0.1455, -13.2646, 0.0664);
+    rr_renderer_line_to(renderer, -16.0772, 0.1951);
+    rr_renderer_bezier_curve_to(renderer, -16.0538, 0.407, -19.8629, -2.9932, -18.5503, 1.825);
+    rr_renderer_line_to(renderer, -18.5503, 1.825);
+    rr_renderer_bezier_curve_to(renderer, -17.2378, 6.6431, -16.4528, 9.0522, -16.1951, 9.0522);
+    rr_renderer_line_to(renderer, -16.1951, 9.0522);
+    rr_renderer_bezier_curve_to(renderer, -15.9375, 9.0522, -15.211, 8.8395, -14.0156, 8.4143);
+    rr_renderer_line_to(renderer, -14.0156, 8.4143);
+    rr_renderer_bezier_curve_to(renderer, -12.8202, 7.989, -11.7184, 7.6704, -10.7103, 7.4585);
+    rr_renderer_line_to(renderer, -10.7103, 7.4585);
+    rr_renderer_bezier_curve_to(renderer, -9.7023, 7.2466, -8.6245, 7.0649, -7.4769, 6.9135);
+    rr_renderer_line_to(renderer, -7.4769, 6.9135);
+    rr_renderer_bezier_curve_to(renderer, -6.3294, 6.7621, -5.052, 6.641, -3.6447, 6.5502);
+    rr_renderer_line_to(renderer, -3.6447, 6.5502);
+    rr_renderer_bezier_curve_to(renderer, -2.2375, 6.4594, -0.8542, 6.414, 0.5052, 6.414);
+    rr_renderer_line_to(renderer, 0.5052, 6.414);
+    rr_renderer_bezier_curve_to(renderer, 1.8646, 6.414, 3.5284, 6.4896, 5.4966, 6.641);
+    rr_renderer_line_to(renderer, 5.4966, 6.641);
+    rr_renderer_bezier_curve_to(renderer, 7.4649, 6.7924, 9.1287, 6.9892, 10.488, 7.2314);
+    rr_renderer_line_to(renderer, 10.488, 7.2314);
+    rr_renderer_bezier_curve_to(renderer, 11.8474, 7.4736, 12.9491, 7.7159, 13.7933, 7.9581);
+    rr_renderer_line_to(renderer, 13.7933, 7.9581);
+    rr_renderer_bezier_curve_to(renderer, 14.6374, 8.2003, 15.3405, 8.4432, 15.9026, 8.6868);
+    rr_renderer_line_to(renderer, 15.9026, 8.6868);
+    rr_renderer_bezier_curve_to(renderer, 16.4646, 8.9304, 16.8276, 9.0522, 16.9916, 9.0522);
+    rr_renderer_line_to(renderer, 16.9916, 9.0522);
+    rr_renderer_bezier_curve_to(renderer, 17.1555, 9.0522, 17.9054, 6.5977, 19.2414, 1.6887);
+    rr_renderer_line_to(renderer, 19.2414, 1.6887);
+    rr_renderer_bezier_curve_to(renderer, 20.5773, -3.2202, 14.8614, 1.0885, 14.8614, 0.9674);
+    rr_renderer_line_to(renderer, 14.8614, -0.4485);
+    rr_renderer_bezier_curve_to(renderer, 14.8614, -0.5696, 16.7108, -0.167, 16.5234, -0.3197);
+    rr_renderer_line_to(renderer, 16.012, -1.3495);
+    rr_renderer_bezier_curve_to(renderer, 15.8247, -1.5022, 19.5352, -4.7836, 17.2391, -1.3582);
+    rr_renderer_line_to(renderer, 17.2391, -1.3582);
+    rr_renderer_bezier_curve_to(renderer, 14.9429, 2.0672, 13.689, 3.901, 13.4771, 4.1432);
+    rr_renderer_line_to(renderer, 13.4771, 4.1432);
+    rr_renderer_bezier_curve_to(renderer, 13.2653, 4.3854, 12.9018, 2.0369, 12.3866, -2.9023);
+    rr_renderer_line_to(renderer, 12.3866, -2.9023);
+    rr_renderer_bezier_curve_to(renderer, 11.8713, -7.8416, 11.5903, -10.3869, 11.5435, -10.5383);
+    rr_renderer_line_to(renderer, 11.5435, -10.5383);
+    rr_renderer_bezier_curve_to(renderer, 11.4966, -10.6896, 11.3093, -10.7956, 10.9814, -10.8562);
+    rr_renderer_line_to(renderer, 10.9814, -10.8562);
+    rr_renderer_bezier_curve_to(renderer, 10.6536, -10.9167, 9.5752, -8.6749, 7.7464, -4.1306);
+    rr_renderer_line_to(renderer, 7.7464, -4.1306);
+    rr_renderer_bezier_curve_to(renderer, 5.9176, 0.4137, 4.9681, 2.7312, 4.8978, 2.822);
+    rr_renderer_line_to(renderer, 4.8978, 2.822);
+    rr_renderer_bezier_curve_to(renderer, 4.8276, 2.9129, 4.6754, 2.5344, 4.4412, 1.6867);
+    rr_renderer_line_to(renderer, 4.4412, 1.6867);
+    rr_renderer_bezier_curve_to(renderer, 4.207, 0.8389, 3.5507, -1.9183, 2.4724, -6.5851);
+    rr_renderer_line_to(renderer, 2.4724, -6.5851);
+    rr_renderer_bezier_curve_to(renderer, 1.394, -11.2518, 0.6792, -13.5852, 0.328, -13.5852);
+    rr_renderer_line_to(renderer, 0.328, -13.5852);
+    rr_renderer_bezier_curve_to(renderer, -0.0233, -13.5852, -0.7967, -10.9945, -1.9921, -5.813);
+    rr_renderer_line_to(renderer, -1.9921, -5.813);
+    rr_renderer_bezier_curve_to(renderer, -3.1875, -0.6316, -3.8438, 2.1257, -3.9609, 2.4587);
+    rr_renderer_line_to(renderer, -3.9609, 2.4587);
+    rr_renderer_bezier_curve_to(renderer, -4.078, 2.7918, -5.0861, 0.6407, -6.9851, -3.9944);
+    rr_renderer_line_to(renderer, -6.9851, -3.9944);
+    rr_renderer_bezier_curve_to(renderer, -8.8842, -8.6295, -9.9977, -10.9167, -10.3255, -10.8562);
+    rr_renderer_line_to(renderer, -10.3255, -10.8562);
+    rr_renderer_bezier_curve_to(renderer, -10.6534, -10.7956, -10.8759, -10.3566, -10.993, -9.5391);
+    rr_renderer_line_to(renderer, -10.993, -9.5391);
+    rr_renderer_bezier_curve_to(renderer, -11.1101, -8.7217, -11.3794, -6.1915, -11.8009, -1.9486);
+    rr_renderer_line_to(renderer, -11.8009, -1.9486);
+    rr_renderer_bezier_curve_to(renderer, -12.2224, 2.2943, -12.4566, 4.4308, -12.5035, 4.4611);
+    rr_renderer_line_to(renderer, -12.5035, 4.4611);
+    rr_renderer_bezier_curve_to(renderer, -12.5503, 4.4914, -13.816, 2.6727, -16.3005, -0.9949);
+    rr_renderer_line_to(renderer, -16.3005, -0.9949);
+    rr_renderer_bezier_curve_to(renderer, -18.7851, -4.6625, -12.8215, 2.6166, -13.0089, 2.7694);
+    rr_renderer_line_to(renderer, -16.9721, -3.5376);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    if (hell)
+    {
+        rr_renderer_set_stroke(renderer, 0xffb21a19);
+    }
+    else
+    {
+        rr_renderer_set_stroke(renderer, stroke);
+    }
+    rr_renderer_set_line_width(renderer, 2.5);
+    rr_renderer_set_line_join(renderer, 1);
+    if (hell)
+    {
+        rr_renderer_set_fill(renderer, 0xffdf1f20);
+    }
+    else
+    {
+        rr_renderer_set_fill(renderer, fill);
+    }
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -33.2827, -4.8679);
+    rr_renderer_bezier_curve_to(renderer, -33.5861, -4.6689, -33.7188, -4.4312, -33.6809, -4.155);
+    rr_renderer_line_to(renderer, -33.6809, -4.155);
+    rr_renderer_bezier_curve_to(renderer, -33.643, -3.8788, -32.5613, -0.6013, -30.4358, 5.6775);
+    rr_renderer_line_to(renderer, -30.4358, 5.6775);
+    rr_renderer_bezier_curve_to(renderer, -28.3104, 11.9564, -27.0391, 15.0958, -26.622, 15.0958);
+    rr_renderer_line_to(renderer, -26.622, 15.0958);
+    rr_renderer_bezier_curve_to(renderer, -26.2048, 15.0958, -25.0283, 14.8188, -23.0925, 14.2646);
+    rr_renderer_line_to(renderer, -23.0925, 14.2646);
+    rr_renderer_bezier_curve_to(renderer, -21.1567, 13.7104, -19.3726, 13.2952, -17.7401, 13.019);
+    rr_renderer_line_to(renderer, -17.7401, 13.019);
+    rr_renderer_bezier_curve_to(renderer, -16.1077, 12.7428, -14.3624, 12.5061, -12.5041, 12.3088);
+    rr_renderer_line_to(renderer, -12.5041, 12.3088);
+    rr_renderer_bezier_curve_to(renderer, -10.6459, 12.1115, -8.5773, 11.9537, -6.2985, 11.8354);
+    rr_renderer_line_to(renderer, -6.2985, 11.8354);
+    rr_renderer_bezier_curve_to(renderer, -4.0196, 11.717, -1.7795, 11.6578, 0.4217, 11.6578);
+    rr_renderer_line_to(renderer, 0.4217, 11.6578);
+    rr_renderer_bezier_curve_to(renderer, 2.623, 11.6578, 5.3173, 11.7564, 8.5046, 11.9537);
+    rr_renderer_line_to(renderer, 8.5046, 11.9537);
+    rr_renderer_bezier_curve_to(renderer, 11.6919, 12.151, 14.3862, 12.4075, 16.5875, 12.7231);
+    rr_renderer_line_to(renderer, 16.5875, 12.7231);
+    rr_renderer_bezier_curve_to(renderer, 18.7887, 13.0388, 20.5729, 13.3544, 21.9398, 13.67);
+    rr_renderer_line_to(renderer, 21.9398, 13.67);
+    rr_renderer_bezier_curve_to(renderer, 23.3068, 13.9857, 24.4454, 14.3022, 25.3555, 14.6197);
+    rr_renderer_line_to(renderer, 25.3555, 14.6197);
+    rr_renderer_bezier_curve_to(renderer, 26.2657, 14.9371, 26.8535, 15.0958, 27.119, 15.0958);
+    rr_renderer_line_to(renderer, 27.119, 15.0958);
+    rr_renderer_bezier_curve_to(renderer, 27.3844, 15.0958, 28.5988, 11.8972, 30.7622, 5.5);
+    rr_renderer_line_to(renderer, 30.7622, 5.5);
+    rr_renderer_bezier_curve_to(renderer, 32.9256, -0.8972, 34.0072, -4.1748, 34.0072, -4.3326);
+    rr_renderer_line_to(renderer, 34.0072, -4.3326);
+    rr_renderer_bezier_curve_to(renderer, 34.0072, -4.4904, 33.8555, -4.6689, 33.5522, -4.8679);
+    rr_renderer_line_to(renderer, 33.5522, -4.8679);
+    rr_renderer_bezier_curve_to(renderer, 33.2488, -5.067, 31.238, -2.9346, 27.5197, 1.5293);
+    rr_renderer_line_to(renderer, 27.5197, 1.5293);
+    rr_renderer_bezier_curve_to(renderer, 23.8015, 5.9932, 21.7709, 8.383, 21.4279, 8.6986);
+    rr_renderer_line_to(renderer, 21.4279, 8.6986);
+    rr_renderer_bezier_curve_to(renderer, 21.0848, 9.0143, 20.4962, 5.9537, 19.6618, -0.483);
+    rr_renderer_line_to(renderer, 19.6618, -0.483);
+    if (hell)
+    {
+        rr_renderer_bezier_curve_to(renderer, 18.8275, -6.9196, 19.1541, -10.116, 19.0783, -10.3133);
+        rr_renderer_line_to(renderer, 19.0783, -10.5129);
+        rr_renderer_bezier_curve_to(renderer, 19.0024, -10.7102, 35.2578, -30.7726, 34.7269, -30.8515);
+        rr_renderer_line_to(renderer, 13.5825, -15.3389);
+        rr_renderer_bezier_curve_to(renderer, 13.0516, -15.4178, 15.1093, -8.0056, 12.1478, -2.0836);
+    }
+    else
+    {
+        rr_renderer_bezier_curve_to(renderer, 18.8275, -6.9196, 18.3724, -10.2366, 18.2966, -10.4339);
+        rr_renderer_line_to(renderer, 18.2966, -10.4339);
+        rr_renderer_bezier_curve_to(renderer, 18.2208, -10.6312, 17.9174, -10.7693, 17.3864, -10.8482);
+        rr_renderer_line_to(renderer, 17.3864, -10.8482);
+        rr_renderer_bezier_curve_to(renderer, 16.8555, -10.9271, 15.1093, -8.0056, 12.1478, -2.0836);
+    }
+    rr_renderer_line_to(renderer, 12.1478, -2.0836);
+    rr_renderer_bezier_curve_to(renderer, 9.1864, 3.8384, 7.6487, 6.8585, 7.535, 6.9769);
+    rr_renderer_line_to(renderer, 7.535, 6.9769);
+    rr_renderer_bezier_curve_to(renderer, 7.4212, 7.0953, 7.1747, 6.6021, 6.7955, 5.4973);
+    rr_renderer_line_to(renderer, 6.7955, 5.4973);
+    rr_renderer_bezier_curve_to(renderer, 6.4162, 4.3925, 5.3535, 0.7994, 3.6073, -5.2822);
+    rr_renderer_line_to(renderer, 3.6073, -5.2822);
+    rr_renderer_bezier_curve_to(renderer, 1.8611, -11.3638, 0.7036, -14.4046, 0.1347, -14.4046);
+    rr_renderer_line_to(renderer, 0.1347, -14.4046);
+    rr_renderer_bezier_curve_to(renderer, -0.4341, -14.4046, -1.6865, -11.0284, -3.6223, -4.2761);
+    rr_renderer_line_to(renderer, -3.6223, -4.2761);
+    rr_renderer_bezier_curve_to(renderer, -5.5581, 2.4762, -6.6208, 6.0694, -6.8104, 6.5034);
+    rr_renderer_line_to(renderer, -6.8104, 6.5034);
+    rr_renderer_bezier_curve_to(renderer, -7, 6.9374, -8.6325, 4.1343, -11.7077, -1.9061);
+    rr_renderer_line_to(renderer, -11.7077, -1.9061);
+    if (hell)
+    {
+        rr_renderer_bezier_curve_to(renderer, -14.783, -7.9464, -11.3756, -15.1002, -11.9065, -15.0213);
+        rr_renderer_line_to(renderer, -33.4834, -30.749);
+        rr_renderer_bezier_curve_to(renderer, -34.0143, -30.67, -18.0082, -10.1972, -18.1978, -9.1319);
+    }
+    else
+    {
+        rr_renderer_bezier_curve_to(renderer, -14.783, -7.9464, -16.586, -10.9271, -17.117, -10.8482);
+        rr_renderer_line_to(renderer, -17.117, -10.8482);
+        rr_renderer_bezier_curve_to(renderer, -17.6479, -10.7693, -18.0082, -10.1972, -18.1978, -9.1319);
+    }
+    rr_renderer_line_to(renderer, -18.1978, -9.1319);
+    rr_renderer_bezier_curve_to(renderer, -18.3874, -8.0665, -18.8235, -4.7693, -19.5061, 0.7599);
+    rr_renderer_line_to(renderer, -19.5061, 0.7599);
+    rr_renderer_bezier_curve_to(renderer, -20.1888, 6.2891, -20.568, 9.0734, -20.6438, 9.1129);
+    rr_renderer_line_to(renderer, -20.6438, 9.1129);
+    rr_renderer_bezier_curve_to(renderer, -20.7197, 9.1524, -22.7693, 6.7823, -26.7926, 2.0028);
+    rr_renderer_line_to(renderer, -26.7926, 2.0028);
+    rr_renderer_bezier_curve_to(renderer, -30.8159, -2.7768, -32.9793, -5.067, -33.2827, -4.8679);
+    rr_renderer_line_to(renderer, -33.2827, -4.8679);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -24.2144, 6.8711);
+    rr_renderer_bezier_curve_to(renderer, -23.2361, 6.8711, -22.4431, 7.693, -22.4431, 8.7068);
+    rr_renderer_bezier_curve_to(renderer, -22.4431, 9.7207, -23.2361, 10.5426, -24.2144, 10.5426);
+    rr_renderer_bezier_curve_to(renderer, -25.1928, 10.5426, -25.9858, 9.7207, -25.9858, 8.7068);
+    rr_renderer_bezier_curve_to(renderer, -25.9858, 7.693, -25.1928, 6.8711, -24.2144, 6.8711);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 0.2052, -9.2152);
+    rr_renderer_bezier_curve_to(renderer, 0.278, -9.3679, 0.3508, -9.3679, 0.4236, -9.2152);
+    rr_renderer_line_to(renderer, 2.3892, -5.0928);
+    rr_renderer_bezier_curve_to(renderer, 2.462, -4.9401, 2.462, -4.7875, 2.3892, -4.6348);
+    rr_renderer_line_to(renderer, 0.4236, -0.5124);
+    rr_renderer_bezier_curve_to(renderer, 0.3508, -0.3597, 0.278, -0.3597, 0.2052, -0.5124);
+    rr_renderer_line_to(renderer, -1.7604, -4.6348);
+    rr_renderer_bezier_curve_to(renderer, -1.8332, -4.7875, -1.8332, -4.9401, -1.7604, -5.0928);
+    rr_renderer_line_to(renderer, 0.2052, -9.2152);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -15.875, -4.9846);
+    rr_renderer_bezier_curve_to(renderer, -15.83, -5.1477, -15.7583, -5.1604, -15.66, -5.0227);
+    rr_renderer_line_to(renderer, -13.0062, -1.3059);
+    rr_renderer_bezier_curve_to(renderer, -12.9079, -1.1682, -12.8813, -1.0179, -12.9263, -0.8548);
+    rr_renderer_line_to(renderer, -14.1436, 3.547);
+    rr_renderer_bezier_curve_to(renderer, -14.1887, 3.71, -14.2604, 3.7227, -14.3587, 3.585);
+    rr_renderer_line_to(renderer, -17.0125, -0.1318);
+    rr_renderer_bezier_curve_to(renderer, -17.1108, -0.2695, -17.1374, -0.4198, -17.0923, -0.5828);
+    rr_renderer_line_to(renderer, -15.875, -4.9846);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 16.2427, -4.9994);
+    rr_renderer_bezier_curve_to(renderer, 16.3403, -5.1375, 16.412, -5.1252, 16.4579, -4.9624);
+    rr_renderer_line_to(renderer, 17.6969, -0.5666);
+    rr_renderer_bezier_curve_to(renderer, 17.7428, -0.4038, 17.7169, -0.2534, 17.6193, -0.1152);
+    rr_renderer_line_to(renderer, 14.9838, 3.6146);
+    rr_renderer_bezier_curve_to(renderer, 14.8862, 3.7528, 14.8144, 3.7404, 14.7685, 3.5776);
+    rr_renderer_line_to(renderer, 13.5296, -0.8181);
+    rr_renderer_bezier_curve_to(renderer, 13.4837, -0.9809, 13.5096, -1.1314, 13.6072, -1.2695);
+    rr_renderer_line_to(renderer, 16.2427, -4.9994);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 0.3579, 3.6223);
+    rr_renderer_bezier_curve_to(renderer, 1.3362, 3.6223, 2.1292, 4.4442, 2.1292, 5.458);
+    rr_renderer_bezier_curve_to(renderer, 2.1292, 6.4719, 1.3362, 7.2938, 0.3579, 7.2938);
+    rr_renderer_bezier_curve_to(renderer, -0.6205, 7.2938, -1.4135, 6.4719, -1.4135, 5.458);
+    rr_renderer_bezier_curve_to(renderer, -1.4135, 4.4442, -0.6205, 3.6223, 0.3579, 3.6223);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 25.245, 6.4048);
+    rr_renderer_bezier_curve_to(renderer, 26.2234, 6.4048, 27.0164, 7.2267, 27.0164, 8.2406);
+    rr_renderer_bezier_curve_to(renderer, 27.0164, 9.2544, 26.2234, 10.0763, 25.245, 10.0763);
+    rr_renderer_bezier_curve_to(renderer, 24.2667, 10.0763, 23.4737, 9.2544, 23.4737, 8.2406);
+    rr_renderer_bezier_curve_to(renderer, 23.4737, 7.2267, 24.2667, 6.4048, 25.245, 6.4048);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+}
+
+void rr_petal_crown_draw(struct rr_renderer *renderer)
+{
+    rr_petal_crown_paint(renderer, 0xffcdb004, 0xffffdc06, 0);
+}
+
+
+void rr_petal_crownhell_draw(struct rr_renderer *renderer)
+{
+    rr_renderer_set_stroke(renderer, 0xffb21a19);
+    rr_renderer_set_line_width(renderer, 2);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xffdf1f20);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -29.4397, -17.3751);
+    rr_renderer_bezier_curve_to(renderer, -29.6136, -18.853, -30.0285, -18.5087, -29.0644, -17.3751);
+    rr_renderer_line_to(renderer, -17.5718, 3.8453);
+    rr_renderer_bezier_curve_to(renderer, -16.6077, 4.979, -16.5208, 5.718, -17.311, 6.0623);
+    rr_renderer_line_to(renderer, -22.8428, 8.4725);
+    rr_renderer_bezier_curve_to(renderer, -23.633, 8.8169, -24.1151, 8.25, -24.2889, 6.772);
+    rr_renderer_line_to(renderer, -29.4397, -17.3751);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffb21a19);
+    rr_renderer_set_line_width(renderer, 2);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xffdf1f20);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 32.9822, -18.8202);
+    rr_renderer_bezier_curve_to(renderer, 33.9462, -19.9539, 33.1532, -19.9792, 32.9794, -18.5012);
+    rr_renderer_line_to(renderer, 25.53, 5.1986);
+    rr_renderer_bezier_curve_to(renderer, 25.3562, 6.6766, 24.8742, 7.2435, 24.0839, 6.8992);
+    rr_renderer_line_to(renderer, 18.552, 4.4892);
+    rr_renderer_bezier_curve_to(renderer, 17.7617, 4.145, 17.8486, 3.406, 18.8126, 2.2722);
+    rr_renderer_line_to(renderer, 32.9822, -18.8202);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffb21a19);
+    rr_renderer_set_line_width(renderer, 2);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xffdf1f20);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -16.9721, -3.5376);
+    rr_renderer_bezier_curve_to(renderer, -17.1595, -3.3848, -13.288, -0.1455, -13.2646, 0.0664);
+    rr_renderer_line_to(renderer, -16.0772, 0.1951);
+    rr_renderer_bezier_curve_to(renderer, -16.0538, 0.407, -19.8629, -2.9932, -18.5503, 1.825);
+    rr_renderer_line_to(renderer, -18.5503, 1.825);
+    rr_renderer_bezier_curve_to(renderer, -17.2378, 6.6431, -16.4528, 9.0522, -16.1951, 9.0522);
+    rr_renderer_line_to(renderer, -16.1951, 9.0522);
+    rr_renderer_bezier_curve_to(renderer, -15.9375, 9.0522, -15.211, 8.8395, -14.0156, 8.4143);
+    rr_renderer_line_to(renderer, -14.0156, 8.4143);
+    rr_renderer_bezier_curve_to(renderer, -12.8202, 7.989, -11.7184, 7.6704, -10.7103, 7.4585);
+    rr_renderer_line_to(renderer, -10.7103, 7.4585);
+    rr_renderer_bezier_curve_to(renderer, -9.7023, 7.2466, -8.6245, 7.0649, -7.4769, 6.9135);
+    rr_renderer_line_to(renderer, -7.4769, 6.9135);
+    rr_renderer_bezier_curve_to(renderer, -6.3294, 6.7621, -5.052, 6.641, -3.6447, 6.5502);
+    rr_renderer_line_to(renderer, -3.6447, 6.5502);
+    rr_renderer_bezier_curve_to(renderer, -2.2375, 6.4594, -0.8542, 6.414, 0.5052, 6.414);
+    rr_renderer_line_to(renderer, 0.5052, 6.414);
+    rr_renderer_bezier_curve_to(renderer, 1.8646, 6.414, 3.5284, 6.4896, 5.4966, 6.641);
+    rr_renderer_line_to(renderer, 5.4966, 6.641);
+    rr_renderer_bezier_curve_to(renderer, 7.4649, 6.7924, 9.1287, 6.9892, 10.488, 7.2314);
+    rr_renderer_line_to(renderer, 10.488, 7.2314);
+    rr_renderer_bezier_curve_to(renderer, 11.8474, 7.4736, 12.9491, 7.7159, 13.7933, 7.9581);
+    rr_renderer_line_to(renderer, 13.7933, 7.9581);
+    rr_renderer_bezier_curve_to(renderer, 14.6374, 8.2003, 15.3405, 8.4432, 15.9026, 8.6868);
+    rr_renderer_line_to(renderer, 15.9026, 8.6868);
+    rr_renderer_bezier_curve_to(renderer, 16.4646, 8.9304, 16.8276, 9.0522, 16.9916, 9.0522);
+    rr_renderer_line_to(renderer, 16.9916, 9.0522);
+    rr_renderer_bezier_curve_to(renderer, 17.1555, 9.0522, 17.9054, 6.5977, 19.2414, 1.6887);
+    rr_renderer_line_to(renderer, 19.2414, 1.6887);
+    rr_renderer_bezier_curve_to(renderer, 20.5773, -3.2202, 14.8614, 1.0885, 14.8614, 0.9674);
+    rr_renderer_line_to(renderer, 14.8614, -0.4485);
+    rr_renderer_bezier_curve_to(renderer, 14.8614, -0.5696, 16.7108, -0.167, 16.5234, -0.3197);
+    rr_renderer_line_to(renderer, 16.012, -1.3495);
+    rr_renderer_bezier_curve_to(renderer, 15.8247, -1.5022, 19.5352, -4.7836, 17.2391, -1.3582);
+    rr_renderer_line_to(renderer, 17.2391, -1.3582);
+    rr_renderer_bezier_curve_to(renderer, 14.9429, 2.0672, 13.689, 3.901, 13.4771, 4.1432);
+    rr_renderer_line_to(renderer, 13.4771, 4.1432);
+    rr_renderer_bezier_curve_to(renderer, 13.2653, 4.3854, 12.9018, 2.0369, 12.3866, -2.9023);
+    rr_renderer_line_to(renderer, 12.3866, -2.9023);
+    rr_renderer_bezier_curve_to(renderer, 11.8713, -7.8416, 11.5903, -10.3869, 11.5435, -10.5383);
+    rr_renderer_line_to(renderer, 11.5435, -10.5383);
+    rr_renderer_bezier_curve_to(renderer, 11.4966, -10.6896, 11.3093, -10.7956, 10.9814, -10.8562);
+    rr_renderer_line_to(renderer, 10.9814, -10.8562);
+    rr_renderer_bezier_curve_to(renderer, 10.6536, -10.9167, 9.5752, -8.6749, 7.7464, -4.1306);
+    rr_renderer_line_to(renderer, 7.7464, -4.1306);
+    rr_renderer_bezier_curve_to(renderer, 5.9176, 0.4137, 4.9681, 2.7312, 4.8978, 2.822);
+    rr_renderer_line_to(renderer, 4.8978, 2.822);
+    rr_renderer_bezier_curve_to(renderer, 4.8276, 2.9129, 4.6754, 2.5344, 4.4412, 1.6867);
+    rr_renderer_line_to(renderer, 4.4412, 1.6867);
+    rr_renderer_bezier_curve_to(renderer, 4.207, 0.8389, 3.5507, -1.9183, 2.4724, -6.5851);
+    rr_renderer_line_to(renderer, 2.4724, -6.5851);
+    rr_renderer_bezier_curve_to(renderer, 1.394, -11.2518, 0.6792, -13.5852, 0.328, -13.5852);
+    rr_renderer_line_to(renderer, 0.328, -13.5852);
+    rr_renderer_bezier_curve_to(renderer, -0.0233, -13.5852, -0.7967, -10.9945, -1.9921, -5.813);
+    rr_renderer_line_to(renderer, -1.9921, -5.813);
+    rr_renderer_bezier_curve_to(renderer, -3.1875, -0.6316, -3.8438, 2.1257, -3.9609, 2.4587);
+    rr_renderer_line_to(renderer, -3.9609, 2.4587);
+    rr_renderer_bezier_curve_to(renderer, -4.078, 2.7918, -5.0861, 0.6407, -6.9851, -3.9944);
+    rr_renderer_line_to(renderer, -6.9851, -3.9944);
+    rr_renderer_bezier_curve_to(renderer, -8.8842, -8.6295, -9.9977, -10.9167, -10.3255, -10.8562);
+    rr_renderer_line_to(renderer, -10.3255, -10.8562);
+    rr_renderer_bezier_curve_to(renderer, -10.6534, -10.7956, -10.8759, -10.3566, -10.993, -9.5391);
+    rr_renderer_line_to(renderer, -10.993, -9.5391);
+    rr_renderer_bezier_curve_to(renderer, -11.1101, -8.7217, -11.3794, -6.1915, -11.8009, -1.9486);
+    rr_renderer_line_to(renderer, -11.8009, -1.9486);
+    rr_renderer_bezier_curve_to(renderer, -12.2224, 2.2943, -12.4566, 4.4308, -12.5035, 4.4611);
+    rr_renderer_line_to(renderer, -12.5035, 4.4611);
+    rr_renderer_bezier_curve_to(renderer, -12.5503, 4.4914, -13.816, 2.6727, -16.3005, -0.9949);
+    rr_renderer_line_to(renderer, -16.3005, -0.9949);
+    rr_renderer_bezier_curve_to(renderer, -18.7851, -4.6625, -12.8215, 2.6166, -13.0089, 2.7694);
+    rr_renderer_line_to(renderer, -16.9721, -3.5376);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffb21a19);
+    rr_renderer_set_line_width(renderer, 2.5);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xffdf1f20);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -33.2827, -4.8679);
+    rr_renderer_bezier_curve_to(renderer, -33.5861, -4.6689, -33.7188, -4.4312, -33.6809, -4.155);
+    rr_renderer_line_to(renderer, -33.6809, -4.155);
+    rr_renderer_bezier_curve_to(renderer, -33.643, -3.8788, -32.5613, -0.6013, -30.4358, 5.6775);
+    rr_renderer_line_to(renderer, -30.4358, 5.6775);
+    rr_renderer_bezier_curve_to(renderer, -28.3104, 11.9564, -27.0391, 15.0958, -26.622, 15.0958);
+    rr_renderer_line_to(renderer, -26.622, 15.0958);
+    rr_renderer_bezier_curve_to(renderer, -26.2048, 15.0958, -25.0283, 14.8188, -23.0925, 14.2646);
+    rr_renderer_line_to(renderer, -23.0925, 14.2646);
+    rr_renderer_bezier_curve_to(renderer, -21.1567, 13.7104, -19.3726, 13.2952, -17.7401, 13.019);
+    rr_renderer_line_to(renderer, -17.7401, 13.019);
+    rr_renderer_bezier_curve_to(renderer, -16.1077, 12.7428, -14.3624, 12.5061, -12.5041, 12.3088);
+    rr_renderer_line_to(renderer, -12.5041, 12.3088);
+    rr_renderer_bezier_curve_to(renderer, -10.6459, 12.1115, -8.5773, 11.9537, -6.2985, 11.8354);
+    rr_renderer_line_to(renderer, -6.2985, 11.8354);
+    rr_renderer_bezier_curve_to(renderer, -4.0196, 11.717, -1.7795, 11.6578, 0.4217, 11.6578);
+    rr_renderer_line_to(renderer, 0.4217, 11.6578);
+    rr_renderer_bezier_curve_to(renderer, 2.623, 11.6578, 5.3173, 11.7564, 8.5046, 11.9537);
+    rr_renderer_line_to(renderer, 8.5046, 11.9537);
+    rr_renderer_bezier_curve_to(renderer, 11.6919, 12.151, 14.3862, 12.4075, 16.5875, 12.7231);
+    rr_renderer_line_to(renderer, 16.5875, 12.7231);
+    rr_renderer_bezier_curve_to(renderer, 18.7887, 13.0388, 20.5729, 13.3544, 21.9398, 13.67);
+    rr_renderer_line_to(renderer, 21.9398, 13.67);
+    rr_renderer_bezier_curve_to(renderer, 23.3068, 13.9857, 24.4454, 14.3022, 25.3555, 14.6197);
+    rr_renderer_line_to(renderer, 25.3555, 14.6197);
+    rr_renderer_bezier_curve_to(renderer, 26.2657, 14.9371, 26.8535, 15.0958, 27.119, 15.0958);
+    rr_renderer_line_to(renderer, 27.119, 15.0958);
+    rr_renderer_bezier_curve_to(renderer, 27.3844, 15.0958, 28.5988, 11.8972, 30.7622, 5.5);
+    rr_renderer_line_to(renderer, 30.7622, 5.5);
+    rr_renderer_bezier_curve_to(renderer, 32.9256, -0.8972, 34.0072, -4.1748, 34.0072, -4.3326);
+    rr_renderer_line_to(renderer, 34.0072, -4.3326);
+    rr_renderer_bezier_curve_to(renderer, 34.0072, -4.4904, 33.8555, -4.6689, 33.5522, -4.8679);
+    rr_renderer_line_to(renderer, 33.5522, -4.8679);
+    rr_renderer_bezier_curve_to(renderer, 33.2488, -5.067, 31.238, -2.9346, 27.5197, 1.5293);
+    rr_renderer_line_to(renderer, 27.5197, 1.5293);
+    rr_renderer_bezier_curve_to(renderer, 23.8015, 5.9932, 21.7709, 8.383, 21.4279, 8.6986);
+    rr_renderer_line_to(renderer, 21.4279, 8.6986);
+    rr_renderer_bezier_curve_to(renderer, 21.0848, 9.0143, 20.4962, 5.9537, 19.6618, -0.483);
+    rr_renderer_line_to(renderer, 19.6618, -0.483);
+    rr_renderer_bezier_curve_to(renderer, 18.8275, -6.9196, 19.1541, -10.116, 19.0783, -10.3133);
+    rr_renderer_line_to(renderer, 19.0783, -10.5129);
+    rr_renderer_bezier_curve_to(renderer, 19.0024, -10.7102, 35.2578, -30.7726, 34.7269, -30.8515);
+    rr_renderer_line_to(renderer, 13.5825, -15.3389);
+    rr_renderer_bezier_curve_to(renderer, 13.0516, -15.4178, 15.1093, -8.0056, 12.1478, -2.0836);
+    rr_renderer_line_to(renderer, 12.1478, -2.0836);
+    rr_renderer_bezier_curve_to(renderer, 9.1864, 3.8384, 7.6487, 6.8585, 7.535, 6.9769);
+    rr_renderer_line_to(renderer, 7.535, 6.9769);
+    rr_renderer_bezier_curve_to(renderer, 7.4212, 7.0953, 7.1747, 6.6021, 6.7955, 5.4973);
+    rr_renderer_line_to(renderer, 6.7955, 5.4973);
+    rr_renderer_bezier_curve_to(renderer, 6.4162, 4.3925, 5.3535, 0.7994, 3.6073, -5.2822);
+    rr_renderer_line_to(renderer, 3.6073, -5.2822);
+    rr_renderer_bezier_curve_to(renderer, 1.8611, -11.3638, 0.7036, -14.4046, 0.1347, -14.4046);
+    rr_renderer_line_to(renderer, 0.1347, -14.4046);
+    rr_renderer_bezier_curve_to(renderer, -0.4341, -14.4046, -1.6865, -11.0284, -3.6223, -4.2761);
+    rr_renderer_line_to(renderer, -3.6223, -4.2761);
+    rr_renderer_bezier_curve_to(renderer, -5.5581, 2.4762, -6.6208, 6.0694, -6.8104, 6.5034);
+    rr_renderer_line_to(renderer, -6.8104, 6.5034);
+    rr_renderer_bezier_curve_to(renderer, -7, 6.9374, -8.6325, 4.1343, -11.7077, -1.9061);
+    rr_renderer_line_to(renderer, -11.7077, -1.9061);
+    rr_renderer_bezier_curve_to(renderer, -14.783, -7.9464, -11.3756, -15.1002, -11.9065, -15.0213);
+    rr_renderer_line_to(renderer, -33.4834, -30.749);
+    rr_renderer_bezier_curve_to(renderer, -34.0143, -30.67, -18.0082, -10.1972, -18.1978, -9.1319);
+    rr_renderer_line_to(renderer, -18.1978, -9.1319);
+    rr_renderer_bezier_curve_to(renderer, -18.3874, -8.0665, -18.8235, -4.7693, -19.5061, 0.7599);
+    rr_renderer_line_to(renderer, -19.5061, 0.7599);
+    rr_renderer_bezier_curve_to(renderer, -20.1888, 6.2891, -20.568, 9.0734, -20.6438, 9.1129);
+    rr_renderer_line_to(renderer, -20.6438, 9.1129);
+    rr_renderer_bezier_curve_to(renderer, -20.7197, 9.1524, -22.7693, 6.7823, -26.7926, 2.0028);
+    rr_renderer_line_to(renderer, -26.7926, 2.0028);
+    rr_renderer_bezier_curve_to(renderer, -30.8159, -2.7768, -32.9793, -5.067, -33.2827, -4.8679);
+    rr_renderer_line_to(renderer, -33.2827, -4.8679);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -24.2144, 6.8711);
+    rr_renderer_bezier_curve_to(renderer, -23.2361, 6.8711, -22.4431, 7.693, -22.4431, 8.7068);
+    rr_renderer_bezier_curve_to(renderer, -22.4431, 9.7207, -23.2361, 10.5426, -24.2144, 10.5426);
+    rr_renderer_bezier_curve_to(renderer, -25.1928, 10.5426, -25.9858, 9.7207, -25.9858, 8.7068);
+    rr_renderer_bezier_curve_to(renderer, -25.9858, 7.693, -25.1928, 6.8711, -24.2144, 6.8711);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 0.2052, -9.2152);
+    rr_renderer_bezier_curve_to(renderer, 0.278, -9.3679, 0.3508, -9.3679, 0.4236, -9.2152);
+    rr_renderer_line_to(renderer, 2.3892, -5.0928);
+    rr_renderer_bezier_curve_to(renderer, 2.462, -4.9401, 2.462, -4.7875, 2.3892, -4.6348);
+    rr_renderer_line_to(renderer, 0.4236, -0.5124);
+    rr_renderer_bezier_curve_to(renderer, 0.3508, -0.3597, 0.278, -0.3597, 0.2052, -0.5124);
+    rr_renderer_line_to(renderer, -1.7604, -4.6348);
+    rr_renderer_bezier_curve_to(renderer, -1.8332, -4.7875, -1.8332, -4.9401, -1.7604, -5.0928);
+    rr_renderer_line_to(renderer, 0.2052, -9.2152);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -15.875, -4.9846);
+    rr_renderer_bezier_curve_to(renderer, -15.83, -5.1477, -15.7583, -5.1604, -15.66, -5.0227);
+    rr_renderer_line_to(renderer, -13.0062, -1.3059);
+    rr_renderer_bezier_curve_to(renderer, -12.9079, -1.1682, -12.8813, -1.0179, -12.9263, -0.8548);
+    rr_renderer_line_to(renderer, -14.1436, 3.547);
+    rr_renderer_bezier_curve_to(renderer, -14.1887, 3.71, -14.2604, 3.7227, -14.3587, 3.585);
+    rr_renderer_line_to(renderer, -17.0125, -0.1318);
+    rr_renderer_bezier_curve_to(renderer, -17.1108, -0.2695, -17.1374, -0.4198, -17.0923, -0.5828);
+    rr_renderer_line_to(renderer, -15.875, -4.9846);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 16.2427, -4.9994);
+    rr_renderer_bezier_curve_to(renderer, 16.3403, -5.1375, 16.412, -5.1252, 16.4579, -4.9624);
+    rr_renderer_line_to(renderer, 17.6969, -0.5666);
+    rr_renderer_bezier_curve_to(renderer, 17.7428, -0.4038, 17.7169, -0.2534, 17.6193, -0.1152);
+    rr_renderer_line_to(renderer, 14.9838, 3.6146);
+    rr_renderer_bezier_curve_to(renderer, 14.8862, 3.7528, 14.8144, 3.7404, 14.7685, 3.5776);
+    rr_renderer_line_to(renderer, 13.5296, -0.8181);
+    rr_renderer_bezier_curve_to(renderer, 13.4837, -0.9809, 13.5096, -1.1314, 13.6072, -1.2695);
+    rr_renderer_line_to(renderer, 16.2427, -4.9994);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 0.3579, 3.6223);
+    rr_renderer_bezier_curve_to(renderer, 1.3362, 3.6223, 2.1292, 4.4442, 2.1292, 5.458);
+    rr_renderer_bezier_curve_to(renderer, 2.1292, 6.4719, 1.3362, 7.2938, 0.3579, 7.2938);
+    rr_renderer_bezier_curve_to(renderer, -0.6205, 7.2938, -1.4135, 6.4719, -1.4135, 5.458);
+    rr_renderer_bezier_curve_to(renderer, -1.4135, 4.4442, -0.6205, 3.6223, 0.3579, 3.6223);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_stroke(renderer, 0xffcd0100);
+    rr_renderer_set_line_width(renderer, 1);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xfffd0200);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 25.245, 6.4048);
+    rr_renderer_bezier_curve_to(renderer, 26.2234, 6.4048, 27.0164, 7.2267, 27.0164, 8.2406);
+    rr_renderer_bezier_curve_to(renderer, 27.0164, 9.2544, 26.2234, 10.0763, 25.245, 10.0763);
+    rr_renderer_bezier_curve_to(renderer, 24.2667, 10.0763, 23.4737, 9.2544, 23.4737, 8.2406);
+    rr_renderer_bezier_curve_to(renderer, 23.4737, 7.2267, 24.2667, 6.4048, 25.245, 6.4048);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+}
+
+
+void rr_petal_totem_draw(struct rr_renderer *renderer)
+{
+    rr_renderer_set_stroke(renderer, 0xff886d34);
+    rr_renderer_set_line_width(renderer, 1.5);
+    rr_renderer_set_line_join(renderer, 1);
+    rr_renderer_set_line_cap(renderer, 1);
+    rr_renderer_set_fill(renderer, 0xffa88642);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.7161, -23.3106);
+    rr_renderer_line_to(renderer, -1.3095, -23.1951);
+    rr_renderer_line_to(renderer, -2.0216, -22.7329);
+    rr_renderer_line_to(renderer, -8.1928, -16.9566);
+    rr_renderer_line_to(renderer, -8.5488, -16.2635);
+    rr_renderer_line_to(renderer, -8.6675, -7.0214);
+    rr_renderer_line_to(renderer, -8.1928, -5.9816);
+    rr_renderer_line_to(renderer, -6.8873, -4.7108);
+    rr_renderer_line_to(renderer, -7.9554, -3.44);
+    rr_renderer_line_to(renderer, -13.0586, -3.9021);
+    rr_renderer_line_to(renderer, -16.1442, -4.0177);
+    rr_renderer_line_to(renderer, -16.6189, -3.9021);
+    rr_renderer_line_to(renderer, -17.2123, -3.3245);
+    rr_renderer_line_to(renderer, -17.4496, -2.8624);
+    rr_renderer_line_to(renderer, -17.4496, -1.9382);
+    rr_renderer_line_to(renderer, -14.6014, 2.9139);
+    rr_renderer_line_to(renderer, -14.008, 3.4916);
+    rr_renderer_line_to(renderer, -13.1772, 3.8381);
+    rr_renderer_line_to(renderer, -12.5838, 3.8381);
+    rr_renderer_line_to(renderer, -7.5994, 5.2245);
+    rr_renderer_line_to(renderer, -7.4807, 8.5747);
+    rr_renderer_line_to(renderer, -4.0391, 16.4305);
+    rr_renderer_line_to(renderer, -3.0897, 17.4703);
+    rr_renderer_line_to(renderer, -1.9029, 18.0479);
+    rr_renderer_line_to(renderer, 0.352, 18.1634);
+    rr_renderer_line_to(renderer, 1.7761, 17.7013);
+    rr_renderer_line_to(renderer, 3.2002, 16.315);
+    rr_renderer_line_to(renderer, 6.5232, 8.5747);
+    rr_renderer_line_to(renderer, 6.6419, 5.2245);
+    rr_renderer_line_to(renderer, 7.4726, 4.8779);
+    rr_renderer_line_to(renderer, 12.2197, 3.8381);
+    rr_renderer_line_to(renderer, 13.0504, 3.4916);
+    rr_renderer_line_to(renderer, 13.7625, 2.7984);
+    rr_renderer_line_to(renderer, 16.4921, -1.7071);
+    rr_renderer_line_to(renderer, 16.4921, -2.9779);
+    rr_renderer_line_to(renderer, 16.2547, -3.44);
+    rr_renderer_line_to(renderer, 15.424, -4.0177);
+    rr_renderer_line_to(renderer, 12.2197, -3.9021);
+    rr_renderer_line_to(renderer, 7.9473, -3.44);
+    rr_renderer_line_to(renderer, 6.9979, -3.44);
+    rr_renderer_line_to(renderer, 5.9298, -4.7108);
+    rr_renderer_line_to(renderer, 7.2353, -5.8661);
+    rr_renderer_line_to(renderer, 7.8286, -7.4835);
+    rr_renderer_line_to(renderer, 7.5913, -16.379);
+    rr_renderer_line_to(renderer, 6.8792, -17.4187);
+    rr_renderer_line_to(renderer, 1.064, -22.7329);
+    rr_renderer_line_to(renderer, 0.2333, -23.1951);
+    rr_renderer_line_to(renderer, -0.7161, -23.3106);
+    rr_renderer_fill(renderer);
+    rr_renderer_stroke(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 4.5087, -12.7922);
+    rr_renderer_bezier_curve_to(renderer, 3.518, -12.9676, 2.8575, -12.7922, 2.5273, -12.266);
+    rr_renderer_line_to(renderer, 2.5273, -12.266);
+    rr_renderer_bezier_curve_to(renderer, 2.1971, -11.7398, 2.0526, -11.3671, 2.0939, -11.1478);
+    rr_renderer_line_to(renderer, 2.0939, -11.1478);
+    rr_renderer_bezier_curve_to(renderer, 2.1351, -10.9286, 2.713, -10.6655, 3.8276, -10.3585);
+    rr_renderer_line_to(renderer, 3.8276, -10.3585);
+    rr_renderer_bezier_curve_to(renderer, 4.9421, -10.0515, 5.4375, -10.1392, 5.3136, -10.6216);
+    rr_renderer_line_to(renderer, 5.3136, -10.6216);
+    rr_renderer_bezier_curve_to(renderer, 5.1898, -11.104, 5.2723, -11.5425, 5.5613, -11.9371);
+    rr_renderer_line_to(renderer, 5.5613, -11.9371);
+    rr_renderer_bezier_curve_to(renderer, 5.8502, -12.3318, 5.4994, -12.6168, 4.5087, -12.7922);
+    rr_renderer_line_to(renderer, 4.5087, -12.7922);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -4.8531, -5.0426);
+    rr_renderer_bezier_curve_to(renderer, -6.794, -5.0426, -7.6432, -4.8578, -7.4006, -4.4881);
+    rr_renderer_line_to(renderer, -6.3088, -2.8247);
+    rr_renderer_bezier_curve_to(renderer, -6.0662, -2.4551, -5.2035, -2.26, -3.7209, -2.2394);
+    rr_renderer_line_to(renderer, 2.9511, -2.147);
+    rr_renderer_bezier_curve_to(renderer, 4.4338, -2.1265, 5.283, -2.3113, 5.4986, -2.7015);
+    rr_renderer_line_to(renderer, 6.4691, -4.4573);
+    rr_renderer_bezier_curve_to(renderer, 6.6848, -4.8475, 5.8221, -5.0426, 3.8812, -5.0426);
+    rr_renderer_line_to(renderer, -4.8531, -5.0426);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 7.7746, -3.674);
+    rr_renderer_line_to(renderer, 4.333, -2.8408);
+    rr_renderer_line_to(renderer, 4.0956, -0.7579);
+    rr_renderer_line_to(renderer, 7.5373, -1.5911);
+    rr_renderer_line_to(renderer, 7.7746, -3.674);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.7223, -6.1035);
+    rr_renderer_bezier_curve_to(renderer, -0.4401, -6.4636, -0.1579, -6.4636, 0.1243, -6.1035);
+    rr_renderer_line_to(renderer, 1.3943, -4.483);
+    rr_renderer_bezier_curve_to(renderer, 1.6765, -4.1229, 1.6765, -3.7628, 1.3943, -3.4027);
+    rr_renderer_line_to(renderer, 0.1243, -1.7821);
+    rr_renderer_bezier_curve_to(renderer, -0.1579, -1.422, -0.4401, -1.422, -0.7223, -1.7821);
+    rr_renderer_line_to(renderer, -1.9923, -3.4027);
+    rr_renderer_bezier_curve_to(renderer, -2.2745, -3.7628, -2.2745, -4.1229, -1.9923, -4.483);
+    rr_renderer_line_to(renderer, -0.7223, -6.1035);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -12.2863, 1.3269);
+    rr_renderer_bezier_curve_to(renderer, -12.554, 1.3407, -12.768, 1.2401, -12.9284, 1.0253);
+    rr_renderer_line_to(renderer, -16.4553, -3.7024);
+    rr_renderer_bezier_curve_to(renderer, -16.6156, -3.9172, -16.4818, -3.9242, -16.0537, -3.7231);
+    rr_renderer_line_to(renderer, -6.6363, 0.7003);
+    rr_renderer_bezier_curve_to(renderer, -6.2082, 0.9014, -6.1281, 1.0088, -6.3958, 1.0226);
+    rr_renderer_line_to(renderer, -12.2863, 1.3269);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.7662, -19.9169);
+    rr_renderer_bezier_curve_to(renderer, -0.484, -20.2771, -0.2018, -20.2771, 0.0804, -19.9169);
+    rr_renderer_line_to(renderer, 1.3504, -18.2964);
+    rr_renderer_bezier_curve_to(renderer, 1.6326, -17.9363, 1.6326, -17.5762, 1.3504, -17.2161);
+    rr_renderer_line_to(renderer, 0.0804, -15.5955);
+    rr_renderer_bezier_curve_to(renderer, -0.2018, -15.2354, -0.484, -15.2354, -0.7662, -15.5955);
+    rr_renderer_line_to(renderer, -2.0362, -17.2161);
+    rr_renderer_bezier_curve_to(renderer, -2.3184, -17.5762, -2.3184, -17.9363, -2.0362, -18.2964);
+    rr_renderer_line_to(renderer, -0.7662, -19.9169);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -4.9501, -12.718);
+    rr_renderer_bezier_curve_to(renderer, -3.9594, -12.8934, -3.2989, -12.718, -2.9687, -12.1918);
+    rr_renderer_line_to(renderer, -2.9687, -12.1918);
+    rr_renderer_bezier_curve_to(renderer, -2.6384, -11.6655, -2.494, -11.2928, -2.5352, -11.0736);
+    rr_renderer_line_to(renderer, -2.5352, -11.0736);
+    rr_renderer_bezier_curve_to(renderer, -2.5765, -10.8543, -3.1544, -10.5912, -4.269, -10.2842);
+    rr_renderer_line_to(renderer, -4.269, -10.2842);
+    rr_renderer_bezier_curve_to(renderer, -5.3835, -9.9773, -5.8788, -10.065, -5.755, -10.5473);
+    rr_renderer_line_to(renderer, -5.755, -10.5473);
+    rr_renderer_bezier_curve_to(renderer, -5.6312, -11.0297, -5.7137, -11.4682, -6.0027, -11.8629);
+    rr_renderer_line_to(renderer, -6.0027, -11.8629);
+    rr_renderer_bezier_curve_to(renderer, -6.2916, -12.2575, -5.9408, -12.5426, -4.9501, -12.718);
+    rr_renderer_line_to(renderer, -4.9501, -12.718);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -5.0086, 9.6141);
+    rr_renderer_bezier_curve_to(renderer, -7.005, 9.6141, -7.4322, 9.6239, -7.1826, 9.9936);
+    rr_renderer_line_to(renderer, -6.5059, 11.832);
+    rr_renderer_bezier_curve_to(renderer, -6.2564, 12.2016, -5.3691, 12.3967, -3.844, 12.4172);
+    rr_renderer_line_to(renderer, 3.0187, 12.5097);
+    rr_renderer_bezier_curve_to(renderer, 4.5438, 12.5302, 5.4172, 12.3454, 5.6391, 11.9552);
+    rr_renderer_line_to(renderer, 6.1486, 9.9359);
+    rr_renderer_bezier_curve_to(renderer, 6.3705, 9.5457, 5.9718, 9.6141, 3.9754, 9.6141);
+    rr_renderer_line_to(renderer, -5.0086, 9.6141);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff00b644);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.6555, -5.6958);
+    rr_renderer_bezier_curve_to(renderer, -0.4216, -5.9838, -0.1878, -5.9838, 0.046, -5.6958);
+    rr_renderer_line_to(renderer, 1.0983, -4.3996);
+    rr_renderer_bezier_curve_to(renderer, 1.3322, -4.1115, 1.3322, -3.8235, 1.0983, -3.5354);
+    rr_renderer_line_to(renderer, 0.046, -2.2392);
+    rr_renderer_bezier_curve_to(renderer, -0.1878, -1.9511, -0.4216, -1.9511, -0.6555, -2.2392);
+    rr_renderer_line_to(renderer, -1.7078, -3.5354);
+    rr_renderer_bezier_curve_to(renderer, -1.9416, -3.8235, -1.9416, -4.1115, -1.7078, -4.3996);
+    rr_renderer_line_to(renderer, -0.6555, -5.6958);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff40db79);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.0901, -5.1543);
+    rr_renderer_bezier_curve_to(renderer, 0.1207, -5.3626, 0.3316, -5.3626, 0.5425, -5.1543);
+    rr_renderer_line_to(renderer, 1.4913, -4.2169);
+    rr_renderer_bezier_curve_to(renderer, 1.7022, -4.0086, 1.7022, -3.8004, 1.4913, -3.5921);
+    rr_renderer_line_to(renderer, 0.5425, -2.6547);
+    rr_renderer_bezier_curve_to(renderer, 0.3316, -2.4464, 0.1207, -2.4464, -0.0901, -2.6547);
+    rr_renderer_line_to(renderer, -1.039, -3.5921);
+    rr_renderer_bezier_curve_to(renderer, -1.2499, -3.8004, -1.2499, -4.0086, -1.039, -4.2169);
+    rr_renderer_line_to(renderer, -0.0901, -5.1543);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 12.2385, 1.3501);
+    rr_renderer_bezier_curve_to(renderer, 12.0635, 1.5532, 11.8429, 1.6385, 11.5768, 1.6059);
+    rr_renderer_line_to(renderer, 5.7222, 0.8894);
+    rr_renderer_bezier_curve_to(renderer, 5.4561, 0.8569, 5.5436, 0.7553, 5.9847, 0.5848);
+    rr_renderer_line_to(renderer, 15.689, -3.1675);
+    rr_renderer_bezier_curve_to(renderer, 16.1301, -3.338, 16.2632, -3.3218, 16.0882, -3.1186);
+    rr_renderer_line_to(renderer, 12.2385, 1.3501);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -1.2759, 2.8737);
+    rr_renderer_bezier_curve_to(renderer, -1.005, 2.6821, -0.2989, 10.603, 0.1928, 2.9496);
+    rr_renderer_line_to(renderer, 5.9879, 0.523);
+    rr_renderer_bezier_curve_to(renderer, 6.2587, 0.7146, 6.3425, 0.9654, 6.239, 1.2753);
+    rr_renderer_line_to(renderer, 3.9627, 8.0951);
+    rr_renderer_bezier_curve_to(renderer, 3.8592, 8.4051, 3.64, 8.5601, 3.3052, 8.5601);
+    rr_renderer_line_to(renderer, -4.0611, 8.5601);
+    rr_renderer_bezier_curve_to(renderer, -4.3959, 8.5601, -4.6151, 8.4051, -4.7186, 8.0951);
+    rr_renderer_line_to(renderer, -6.9949, 1.2753);
+    rr_renderer_bezier_curve_to(renderer, -7.0983, 0.9654, -7.0146, 0.7146, -6.7437, 0.523);
+    rr_renderer_line_to(renderer, -1.2759, 2.8737);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.8044, 13.4856);
+    rr_renderer_bezier_curve_to(renderer, -0.4613, 15.5477, -0.2856, 16.5787, -0.2774, 16.5787);
+    rr_renderer_line_to(renderer, -0.2774, 16.5787);
+    rr_renderer_bezier_curve_to(renderer, -0.2693, 16.5787, -0.1077, 15.5477, 0.2073, 13.4856);
+    rr_renderer_line_to(renderer, 0.2073, 13.4856);
+    rr_renderer_bezier_curve_to(renderer, 0.5224, 11.4236, 0.7185, 10.5837, 0.7956, 10.9658);
+    rr_renderer_line_to(renderer, 0.7956, 10.9658);
+    rr_renderer_bezier_curve_to(renderer, 0.8728, 11.3479, 1.1957, 12.5134, 1.7642, 14.4623);
+    rr_renderer_line_to(renderer, 1.7642, 14.4623);
+    rr_renderer_bezier_curve_to(renderer, 2.3328, 16.4111, 2.6036, 17.4524, 2.5766, 17.5862);
+    rr_renderer_line_to(renderer, 2.5766, 17.5862);
+    rr_renderer_bezier_curve_to(renderer, 2.5496, 17.7199, 2.0651, 17.5738, 1.1232, 17.1477);
+    rr_renderer_line_to(renderer, 1.1232, 17.1477);
+    rr_renderer_bezier_curve_to(renderer, 0.1813, 16.7216, -0.3333, 16.5051, -0.4204, 16.4981);
+    rr_renderer_line_to(renderer, -0.4204, 16.4981);
+    rr_renderer_bezier_curve_to(renderer, -0.5076, 16.4911, -0.9885, 16.7041, -1.8632, 17.1372);
+    rr_renderer_line_to(renderer, -1.8632, 17.1372);
+    rr_renderer_bezier_curve_to(renderer, -2.7379, 17.5703, -3.1888, 17.7199, -3.2158, 17.5862);
+    rr_renderer_line_to(renderer, -3.2158, 17.5862);
+    rr_renderer_bezier_curve_to(renderer, -3.2428, 17.4524, -2.9721, 16.4111, -2.4035, 14.4623);
+    rr_renderer_line_to(renderer, -2.4035, 14.4623);
+    rr_renderer_bezier_curve_to(renderer, -1.8349, 12.5134, -1.5121, 11.3479, -1.4349, 10.9658);
+    rr_renderer_line_to(renderer, -1.4349, 10.9658);
+    rr_renderer_bezier_curve_to(renderer, -1.3577, 10.5837, -1.1475, 11.4236, -0.8044, 13.4856);
+    rr_renderer_line_to(renderer, -0.8044, 13.4856);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.4838, -1.7166);
+    rr_renderer_bezier_curve_to(renderer, -0.3759, -1.8189, -0.268, -1.8189, -0.1601, -1.7166);
+    rr_renderer_line_to(renderer, 1.6745, 0.022);
+    rr_renderer_bezier_curve_to(renderer, 1.7824, 0.1242, 1.9366, 0.2172, 2.137, 0.3009);
+    rr_renderer_line_to(renderer, 5.5441, 1.7234);
+    rr_renderer_bezier_curve_to(renderer, 5.7445, 1.807, 5.6905, 1.8396, 5.3822, 1.821);
+    rr_renderer_line_to(renderer, 0.1406, 1.5049);
+    rr_renderer_bezier_curve_to(renderer, -0.1678, 1.4863, -0.4761, 1.4863, -0.7844, 1.5049);
+    rr_renderer_line_to(renderer, -6.0261, 1.821);
+    rr_renderer_bezier_curve_to(renderer, -6.3344, 1.8396, -6.3884, 1.807, -6.188, 1.7234);
+    rr_renderer_line_to(renderer, -2.7809, 0.3009);
+    rr_renderer_bezier_curve_to(renderer, -2.5805, 0.2172, -2.4263, 0.1242, -2.3184, 0.022);
+    rr_renderer_line_to(renderer, -0.4838, -1.7166);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff48e6d2);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.6224, -19.3074);
+    rr_renderer_bezier_curve_to(renderer, -0.4115, -19.568, -0.2007, -19.568, 0.0102, -19.3074);
+    rr_renderer_line_to(renderer, 0.9591, -18.1347);
+    rr_renderer_bezier_curve_to(renderer, 1.1699, -17.8741, 1.1699, -17.6135, 0.9591, -17.3529);
+    rr_renderer_line_to(renderer, 0.0102, -16.1802);
+    rr_renderer_bezier_curve_to(renderer, -0.2007, -15.9196, -0.4115, -15.9196, -0.6224, -16.1802);
+    rr_renderer_line_to(renderer, -1.5713, -17.3529);
+    rr_renderer_bezier_curve_to(renderer, -1.7821, -17.6135, -1.7821, -17.8741, -1.5713, -18.1347);
+    rr_renderer_line_to(renderer, -0.6224, -19.3074);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff9cf3e1);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.0434, -18.6943);
+    rr_renderer_bezier_curve_to(renderer, 0.1674, -18.9025, 0.3783, -18.9025, 0.5892, -18.6943);
+    rr_renderer_line_to(renderer, 1.538, -17.7569);
+    rr_renderer_bezier_curve_to(renderer, 1.7489, -17.5486, 1.7489, -17.3403, 1.538, -17.1321);
+    rr_renderer_line_to(renderer, 0.5892, -16.1947);
+    rr_renderer_bezier_curve_to(renderer, 0.3783, -15.9864, 0.1674, -15.9864, -0.0434, -16.1947);
+    rr_renderer_line_to(renderer, -0.9923, -17.1321);
+    rr_renderer_bezier_curve_to(renderer, -1.2032, -17.3403, -1.2032, -17.5486, -0.9923, -17.7569);
+    rr_renderer_line_to(renderer, -0.0434, -18.6943);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.5985, 0.1043);
+    rr_renderer_bezier_curve_to(renderer, -0.4906, -0.1816, -0.3827, -0.1816, -0.2748, 0.1043);
+    rr_renderer_line_to(renderer, 1.5598, 4.9651);
+    rr_renderer_bezier_curve_to(renderer, 1.6677, 5.251, 1.8219, 5.511, 2.0223, 5.7449);
+    rr_renderer_line_to(renderer, 5.4294, 9.7219);
+    rr_renderer_bezier_curve_to(renderer, 5.6298, 9.9559, 5.5758, 10.0468, 5.2675, 9.9948);
+    rr_renderer_line_to(renderer, 0.0258, 9.1111);
+    rr_renderer_bezier_curve_to(renderer, -0.2825, 9.0591, -0.5908, 9.0591, -0.8992, 9.1111);
+    rr_renderer_line_to(renderer, -6.1408, 9.9948);
+    rr_renderer_bezier_curve_to(renderer, -6.4491, 10.0468, -6.5031, 9.9559, -6.3027, 9.7219);
+    rr_renderer_line_to(renderer, -2.8956, 5.7449);
+    rr_renderer_bezier_curve_to(renderer, -2.6952, 5.511, -2.541, 5.251, -2.4331, 4.9651);
+    rr_renderer_line_to(renderer, -0.5985, 0.1043);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 0.5237, -5.9321);
+    rr_renderer_bezier_curve_to(renderer, 0.0804, -5.5148, -0.3635, -5.514, -0.8081, -5.9299);
+    rr_renderer_line_to(renderer, -2.8089, -7.8012);
+    rr_renderer_bezier_curve_to(renderer, -3.2535, -8.217, -3.0319, -8.4257, -2.1441, -8.4272);
+    rr_renderer_line_to(renderer, 1.8512, -8.4339);
+    rr_renderer_bezier_curve_to(renderer, 2.739, -8.4354, 2.9614, -8.2275, 2.5181, -7.8101);
+    rr_renderer_line_to(renderer, 0.5237, -5.9321);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xffc0021e);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.3859, 2.3882);
+    rr_renderer_bezier_curve_to(renderer, -0.3327, 2.2896, -0.2796, 2.2896, -0.2264, 2.3882);
+    rr_renderer_line_to(renderer, 0.6775, 4.0646);
+    rr_renderer_bezier_curve_to(renderer, 0.7307, 4.1632, 0.8059, 4.2395, 0.9031, 4.2934);
+    rr_renderer_line_to(renderer, 2.5559, 5.2102);
+    rr_renderer_bezier_curve_to(renderer, 2.6531, 5.2642, 2.6531, 5.3181, 2.5559, 5.372);
+    rr_renderer_line_to(renderer, 0.9031, 6.2889);
+    rr_renderer_bezier_curve_to(renderer, 0.8059, 6.3428, 0.7307, 6.4191, 0.6775, 6.5177);
+    rr_renderer_line_to(renderer, -0.2264, 8.1941);
+    rr_renderer_bezier_curve_to(renderer, -0.2796, 8.2927, -0.3327, 8.2927, -0.3859, 8.1941);
+    rr_renderer_line_to(renderer, -1.2898, 6.5177);
+    rr_renderer_bezier_curve_to(renderer, -1.343, 6.4191, -1.4182, 6.3428, -1.5154, 6.2889);
+    rr_renderer_line_to(renderer, -3.1682, 5.372);
+    rr_renderer_bezier_curve_to(renderer, -3.2654, 5.3181, -3.2654, 5.2642, -3.1682, 5.2102);
+    rr_renderer_line_to(renderer, -1.5154, 4.2934);
+    rr_renderer_bezier_curve_to(renderer, -1.4182, 4.2395, -1.343, 4.1632, -1.2898, 4.0646);
+    rr_renderer_line_to(renderer, -0.3859, 2.3882);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xffca4557);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.393, 3.4605);
+    rr_renderer_bezier_curve_to(renderer, -0.3588, 3.3976, -0.3246, 3.3976, -0.2904, 3.4605);
+    rr_renderer_line_to(renderer, 0.2911, 4.5299);
+    rr_renderer_bezier_curve_to(renderer, 0.3253, 4.5929, 0.3737, 4.6415, 0.4362, 4.6759);
+    rr_renderer_line_to(renderer, 1.4994, 5.2608);
+    rr_renderer_bezier_curve_to(renderer, 1.5619, 5.2952, 1.5619, 5.3296, 1.4994, 5.364);
+    rr_renderer_line_to(renderer, 0.4362, 5.9489);
+    rr_renderer_bezier_curve_to(renderer, 0.3737, 5.9834, 0.3253, 6.032, 0.2911, 6.0949);
+    rr_renderer_line_to(renderer, -0.2904, 7.1644);
+    rr_renderer_bezier_curve_to(renderer, -0.3246, 7.2273, -0.3588, 7.2273, -0.393, 7.1644);
+    rr_renderer_line_to(renderer, -0.9744, 6.0949);
+    rr_renderer_bezier_curve_to(renderer, -1.0086, 6.032, -1.057, 5.9834, -1.1196, 5.9489);
+    rr_renderer_line_to(renderer, -2.1827, 5.364);
+    rr_renderer_bezier_curve_to(renderer, -2.2453, 5.3296, -2.2453, 5.2952, -2.1827, 5.2608);
+    rr_renderer_line_to(renderer, -1.1196, 4.6759);
+    rr_renderer_bezier_curve_to(renderer, -1.057, 4.6415, -1.0086, 4.5929, -0.9744, 4.5299);
+    rr_renderer_line_to(renderer, -0.393, 3.4605);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -8.3338, -3.3743);
+    rr_renderer_bezier_curve_to(renderer, -8.6052, -2.5354, -7.7659, -0.2107, -6.9648, 1.1076);
+    rr_renderer_bezier_curve_to(renderer, -6.1637, 2.4259, -4.1495, 3.9943, -3.5273, 4.5353);
+    rr_renderer_bezier_curve_to(renderer, -2.9051, 5.0763, -3.001, 5.0558, -3.2318, 4.3537);
+    rr_renderer_bezier_curve_to(renderer, -3.4625, 3.6516, -4.5613, 1.7025, -4.912, 0.3226);
+    rr_renderer_bezier_curve_to(renderer, -5.2627, -1.0574, -4.7657, -3.3097, -5.336, -3.9258);
+    rr_renderer_bezier_curve_to(renderer, -5.9063, -4.542, -8.0623, -4.2132, -8.3338, -3.3743);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 7.6912, -3.295);
+    rr_renderer_bezier_curve_to(renderer, 7.9626, -2.4561, 7.1233, -0.1314, 6.3222, 1.1869);
+    rr_renderer_bezier_curve_to(renderer, 5.5211, 2.5052, 3.5069, 4.0736, 2.8847, 4.6146);
+    rr_renderer_bezier_curve_to(renderer, 2.2625, 5.1556, 2.3584, 5.1351, 2.5892, 4.433);
+    rr_renderer_bezier_curve_to(renderer, 2.8199, 3.7309, 3.9187, 1.7818, 4.2694, 0.4019);
+    rr_renderer_bezier_curve_to(renderer, 4.6201, -0.9781, 4.1231, -3.2304, 4.6934, -3.8465);
+    rr_renderer_bezier_curve_to(renderer, 5.2637, -4.4627, 7.4197, -4.1339, 7.6912, -3.295);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -0.065, 14.727);
+    rr_renderer_bezier_curve_to(renderer, 0.1258, 14.6895, 0.3165, 14.6895, 0.5072, 14.727);
+    rr_renderer_line_to(renderer, 0.5072, 14.727);
+    rr_renderer_bezier_curve_to(renderer, 0.6979, 14.7644, 0.8741, 14.8365, 1.0357, 14.9432);
+    rr_renderer_line_to(renderer, 1.0357, 14.9432);
+    rr_renderer_bezier_curve_to(renderer, 1.1974, 15.05, 1.3322, 15.1832, 1.4403, 15.3429);
+    rr_renderer_line_to(renderer, 1.4403, 15.3429);
+    rr_renderer_bezier_curve_to(renderer, 1.5483, 15.5026, 1.6213, 15.6766, 1.6592, 15.865);
+    rr_renderer_line_to(renderer, 1.6592, 15.865);
+    rr_renderer_bezier_curve_to(renderer, 1.6971, 16.0534, 1.6971, 16.2417, 1.6592, 16.4301);
+    rr_renderer_line_to(renderer, 1.6592, 16.4301);
+    rr_renderer_bezier_curve_to(renderer, 1.6213, 16.6185, 1.5483, 16.7925, 1.4403, 16.9523);
+    rr_renderer_line_to(renderer, 1.4403, 16.9523);
+    rr_renderer_bezier_curve_to(renderer, 1.3322, 17.112, 1.1974, 17.2452, 1.0357, 17.3519);
+    rr_renderer_line_to(renderer, 1.0357, 17.3519);
+    rr_renderer_bezier_curve_to(renderer, 0.8741, 17.4586, 0.6979, 17.5307, 0.5072, 17.5681);
+    rr_renderer_line_to(renderer, 0.5072, 17.5681);
+    rr_renderer_bezier_curve_to(renderer, 0.3165, 17.6056, 0.1258, 17.6056, -0.065, 17.5681);
+    rr_renderer_line_to(renderer, -0.065, 17.5681);
+    rr_renderer_bezier_curve_to(renderer, -0.2557, 17.5307, -0.4318, 17.4586, -0.5935, 17.3519);
+    rr_renderer_line_to(renderer, -0.5935, 17.3519);
+    rr_renderer_bezier_curve_to(renderer, -0.7552, 17.2452, -0.89, 17.112, -0.9981, 16.9523);
+    rr_renderer_line_to(renderer, -0.9981, 16.9523);
+    rr_renderer_bezier_curve_to(renderer, -1.1061, 16.7925, -1.1791, 16.6185, -1.217, 16.4301);
+    rr_renderer_line_to(renderer, -1.217, 16.4301);
+    rr_renderer_bezier_curve_to(renderer, -1.2549, 16.2417, -1.2549, 16.0534, -1.217, 15.865);
+    rr_renderer_line_to(renderer, -1.217, 15.865);
+    rr_renderer_bezier_curve_to(renderer, -1.1791, 15.6766, -1.1061, 15.5026, -0.9981, 15.3429);
+    rr_renderer_line_to(renderer, -0.9981, 15.3429);
+    rr_renderer_bezier_curve_to(renderer, -0.89, 15.1832, -0.7552, 15.05, -0.5935, 14.9432);
+    rr_renderer_line_to(renderer, -0.5935, 14.9432);
+    rr_renderer_bezier_curve_to(renderer, -0.4318, 14.8365, -0.2557, 14.7644, -0.065, 14.727);
+    rr_renderer_line_to(renderer, -0.065, 14.727);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -9.5254, 3.1247);
+    rr_renderer_bezier_curve_to(renderer, -9.7931, 3.1385, -10.0071, 3.038, -10.1675, 2.8231);
+    rr_renderer_line_to(renderer, -13.6944, -1.9045);
+    rr_renderer_bezier_curve_to(renderer, -13.8547, -2.1194, -13.7209, -2.1263, -13.2928, -1.9252);
+    rr_renderer_line_to(renderer, -3.8754, 2.4982);
+    rr_renderer_bezier_curve_to(renderer, -3.4473, 2.6992, -3.3672, 2.8067, -3.6349, 2.8205);
+    rr_renderer_line_to(renderer, -9.5254, 3.1247);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff886d34);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 8.9228, 2.9719);
+    rr_renderer_bezier_curve_to(renderer, 8.7478, 3.175, 8.5273, 3.2603, 8.2612, 3.2278);
+    rr_renderer_line_to(renderer, 2.4066, 2.5113);
+    rr_renderer_bezier_curve_to(renderer, 2.1404, 2.4787, 2.2279, 2.3772, 2.669, 2.2066);
+    rr_renderer_line_to(renderer, 12.3734, -1.5456);
+    rr_renderer_bezier_curve_to(renderer, 12.8145, -1.7162, 12.9476, -1.6999, 12.7726, -1.4968);
+    rr_renderer_line_to(renderer, 8.9228, 2.9719);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xffadadad);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -1.8097, -14.8467);
+    rr_renderer_bezier_curve_to(renderer, -2.0953, -15.0601, -2.8854, -14.6733, -3.4432, -14.7533);
+    rr_renderer_bezier_curve_to(renderer, -4.001, -14.8333, -4.6013, -15.275, -5.1565, -15.3269);
+    rr_renderer_bezier_curve_to(renderer, -5.7116, -15.3788, -6.1598, -15.3222, -6.7741, -15.0647);
+    rr_renderer_bezier_curve_to(renderer, -7.3884, -14.8071, -8.5229, -14.0486, -8.8425, -13.7817);
+    rr_renderer_bezier_curve_to(renderer, -9.1621, -13.5148, -9.1461, -13.4617, -8.6917, -13.4633);
+    rr_renderer_bezier_curve_to(renderer, -8.2372, -13.4648, -6.9308, -13.8409, -6.1161, -13.791);
+    rr_renderer_bezier_curve_to(renderer, -5.3013, -13.7412, -4.4843, -13.2703, -3.8034, -13.1642);
+    rr_renderer_bezier_curve_to(renderer, -3.1225, -13.0581, -2.3766, -13.1028, -2.0309, -13.1542);
+    rr_renderer_bezier_curve_to(renderer, -1.6852, -13.2056, -1.7661, -13.1906, -1.7293, -13.4726);
+    rr_renderer_bezier_curve_to(renderer, -1.6924, -13.7547, -1.524, -14.6333, -1.8097, -14.8467);
+    rr_renderer_line_to(renderer, -1.8097, -14.8467);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xffadadad);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, 0.9887, -14.8799);
+    rr_renderer_bezier_curve_to(renderer, 1.2743, -15.0934, 2.0644, -14.7065, 2.6222, -14.7865);
+    rr_renderer_bezier_curve_to(renderer, 3.18, -14.8665, 3.7803, -15.3082, 4.3355, -15.3601);
+    rr_renderer_bezier_curve_to(renderer, 4.8906, -15.412, 5.3387, -15.3554, 5.9531, -15.0979);
+    rr_renderer_bezier_curve_to(renderer, 6.5674, -14.8403, 7.7019, -14.0818, 8.0215, -13.8149);
+    rr_renderer_bezier_curve_to(renderer, 8.3411, -13.548, 8.325, -13.4949, 7.8706, -13.4965);
+    rr_renderer_bezier_curve_to(renderer, 7.4162, -13.4981, 6.1097, -13.8741, 5.295, -13.8242);
+    rr_renderer_bezier_curve_to(renderer, 4.4803, -13.7744, 3.6633, -13.3036, 2.9824, -13.1974);
+    rr_renderer_bezier_curve_to(renderer, 2.3015, -13.0913, 1.5556, -13.1361, 1.2099, -13.1875);
+    rr_renderer_bezier_curve_to(renderer, 0.8642, -13.2389, 0.9451, -13.2238, 0.9083, -13.5058);
+    rr_renderer_bezier_curve_to(renderer, 0.8714, -13.7879, 0.703, -14.6665, 0.9887, -14.8799);
+    rr_renderer_line_to(renderer, 0.9887, -14.8799);
+    rr_renderer_fill(renderer);
+}
+
+
+static void rr_stick_draw(struct rr_renderer *renderer)
+{
+    rr_renderer_scale(renderer, 0.2f);
+    rr_renderer_set_fill(renderer, 0xff654a1a);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -49.9396, 30.6202);
+    rr_renderer_bezier_curve_to(renderer, -40.3708, 16.3457, -25.4870, 9.9840, -10.8178, 0.1822);
+    rr_renderer_bezier_curve_to(renderer, 13.3980, -42.5608, -0.7490, -34.4026, 19.1822, -48.6982);
+    rr_renderer_bezier_curve_to(renderer, 21.7822, -48.6982, 24.3822, -48.6982, 26.9822, -48.6982);
+    rr_renderer_bezier_curve_to(renderer, 29.6780, -46.7942, 32.6715, -44.6799, 35.3822, -42.7654);
+    rr_renderer_bezier_curve_to(renderer, 39.4612, -26.8375, 34.5994, -23.4694, 26.6056, -5.9798);
+    rr_renderer_bezier_curve_to(renderer, 35.9019, -6.2985, 39.7395, -5.3940, 47.3822, -0.1666);
+    rr_renderer_bezier_curve_to(renderer, 48.2687, 1.6956, 49.1552, 3.5579, 50.0417, 5.4202);
+    rr_renderer_bezier_curve_to(renderer, 48.2904, 15.7743, 48.8512, 16.2041, 40.7822, 22.9432);
+    rr_renderer_bezier_curve_to(renderer, 29.1909, 24.8369, 17.1497, 25.1155, 5.3822, 25.7295);
+    rr_renderer_bezier_curve_to(renderer, -7.4095, 33.6933, -20.7424, 41.6506, -33.6178, 48.8798);
+    rr_renderer_bezier_curve_to(renderer, -36.2178, 48.4343, -38.8178, 47.9887, -41.4178, 47.5431);
+    rr_renderer_bezier_curve_to(renderer, -48.5271, 41.0764, -48.3481, 40.2203, -49.9396, 30.6202);
+    rr_renderer_line_to(renderer, -49.9396, 30.6202);
+    rr_renderer_fill(renderer);
+    rr_renderer_set_fill(renderer, 0xff7c5b1e);
+    rr_renderer_begin_path(renderer);
+    rr_renderer_move_to(renderer, -39.6178, 38.6887);
+    rr_renderer_bezier_curve_to(renderer, -43.7781, 27.2389, -37.3132, 29.4868, -27.0178, 21.1515);
+    rr_renderer_bezier_curve_to(renderer, -19.3716, 16.1042, -11.7313, 11.0607, -4.0955, 6.0202);
+    rr_renderer_bezier_curve_to(renderer, 26.9178, -48.8122, 2.7634, -32.3026, 24.5822, -40.2982);
+    rr_renderer_bezier_curve_to(renderer, 26.0667, -38.5014, 28.1207, -36.0151, 29.6369, -34.1798);
+    rr_renderer_bezier_curve_to(renderer, 24.3963, -21.5571, 17.7562, -8.6521, 12.2104, 3.6202);
+    rr_renderer_bezier_curve_to(renderer, 22.7916, 3.3316, 34.7453, -0.9682, 41.6417, 7.8202);
+    rr_renderer_bezier_curve_to(renderer, 41.1552, 9.6742, 40.6687, 11.5282, 40.1822, 13.3822);
+    rr_renderer_bezier_curve_to(renderer, 28.0928, 15.8735, 15.1030, 16.5792, 2.3822, 17.3295);
+    rr_renderer_bezier_curve_to(renderer, -43.3372, 42.8204, -19.1155, 41.6124, -39.6178, 38.6887);
+    rr_renderer_line_to(renderer, -39.6178, 38.6887);
+    rr_renderer_fill(renderer);
+}
+
+void rr_renderer_draw_crown_petal(struct rr_renderer *renderer, uint8_t is_hell)
+{
+    struct rr_renderer_context_state state;
+    rr_renderer_context_state_init(renderer, &state);
+    rr_renderer_scale(renderer, 1.0f);
+    if (is_hell)
+        rr_petal_crownhell_draw(renderer);
+    else
+        rr_petal_crown_draw(renderer);
+    rr_renderer_context_state_free(renderer, &state);
+}
+
 void rr_renderer_draw_petal(struct rr_renderer *renderer, uint8_t id,
                             uint8_t flags)
 {
@@ -2172,8 +3443,665 @@ void rr_renderer_draw_petal(struct rr_renderer *renderer, uint8_t id,
             rr_renderer_fill(renderer);
             rr_renderer_scale(renderer, 1 / 0.2f);
             break;
-        default:
+            case rr_petal_id_rice:
+            rr_renderer_scale(renderer, 0.4);
+            rr_renderer_translate(renderer, -26.5, -12.5);
+            rr_renderer_set_fill(renderer, 0xffffffff);
+            rr_renderer_set_stroke(renderer, 0xffcfcfcf);
+            rr_renderer_set_line_width(renderer, 4.0f);
+            rr_renderer_set_line_join(renderer, 1.0f);
+            rr_renderer_set_line_cap(renderer, 1.0f);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 39.1162, 2.37012);
+            rr_renderer_bezier_curve_to(renderer, 42.5347, 1.70587, 45.1574, 1.77804, 47.6357, 3.87891);
+            rr_renderer_line_to(renderer, 47.875, 4.08887);
+            rr_renderer_bezier_curve_to(renderer, 49.4982, 5.5567, 50.771, 8.04982, 50.9727, 10.7334);
+            rr_renderer_bezier_curve_to(renderer, 51.163, 13.2673, 50.3986, 15.8916, 48.1299, 17.9814);
+            rr_renderer_line_to(renderer, 47.9053, 18.1816);
+            rr_renderer_bezier_curve_to(renderer, 46.2446, 19.6236, 43.3061, 20.8604, 39.4336, 21.7207);
+            rr_renderer_bezier_curve_to(renderer, 35.6205, 22.5678, 31.134, 23, 26.6016, 23);
+            rr_renderer_bezier_curve_to(renderer, 22.0695, 23, 17.5545, 22.5681, 13.6855, 21.7197);
+            rr_renderer_bezier_curve_to(renderer, 10.0085, 20.9134, 7.10781, 19.772, 5.29492, 18.4229);
+            rr_renderer_line_to(renderer, 4.94629, 18.1504);
+            rr_renderer_bezier_curve_to(renderer, 3.04385, 16.5789, 1.99995, 14.0296, 2, 11.292);
+            rr_renderer_bezier_curve_to(renderer, 2.00011, 8.72881, 2.91899, 6.20495, 4.65625, 4.43262);
+            rr_renderer_line_to(renderer, 5.01465, 4.08887);
+            rr_renderer_bezier_curve_to(renderer, 7.56401, 1.78369, 10.2446, 1.68443, 13.7734, 2.37012);
+            rr_renderer_bezier_curve_to(renderer, 15.6585, 2.7364, 17.3871, 3.2348, 19.6094, 3.73242);
+            rr_renderer_bezier_curve_to(renderer, 21.7135, 4.20357, 24.0075, 4.60542, 26.4443, 4.60547);
+            rr_renderer_bezier_curve_to(renderer, 28.8814, 4.60547, 31.1761, 4.2036, 33.2803, 3.73242);
+            rr_renderer_bezier_curve_to(renderer, 35.5026, 3.2348, 37.2312, 2.7364, 39.1162, 2.37012);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
             break;
+        case rr_petal_id_golden_leaf:
+            rr_renderer_scale(renderer, 0.2);
+            rr_renderer_rotate(renderer, M_PI * 3 / 4);
+            rr_renderer_set_fill(renderer, 0xffd4cb4e);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -42.50, 42.73);
+            rr_renderer_bezier_curve_to(renderer, -66.06, 19.17, -66.06, -19.02,
+                                        -42.50, -42.58);
+            rr_renderer_bezier_curve_to(renderer, -31.19, -53.89, -15.85,
+                                        -60.24, 0.15, -60.24);
+            rr_renderer_bezier_curve_to(renderer, 16.15, -60.24, 31.49, -53.89,
+                                        42.80, -42.58);
+            rr_renderer_bezier_curve_to(renderer, 66.36, -19.02, 66.36, 19.17,
+                                        42.80, 42.73);
+            rr_renderer_bezier_curve_to(renderer, 19.25, 66.28, -18.94, 66.28,
+                                        -42.50, 42.73);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xffd4cb4e);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -59.02, -30.14);
+            rr_renderer_bezier_curve_to(renderer, -67.01, -38.14, -67.01,
+                                        -51.09, -59.02, -59.09);
+            rr_renderer_bezier_curve_to(renderer, -55.18, -62.93, -49.97,
+                                        -65.08, -44.55, -65.08);
+            rr_renderer_bezier_curve_to(renderer, -39.12, -65.08, -33.91,
+                                        -62.93, -30.07, -59.09);
+            rr_renderer_bezier_curve_to(renderer, -22.08, -51.09, -22.08,
+                                        -38.14, -30.07, -30.14);
+            rr_renderer_bezier_curve_to(renderer, -38.07, -22.15, -51.03,
+                                        -22.15, -59.02, -30.14);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xffd4cb4e);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 4.38, -59.34);
+            rr_renderer_line_to(renderer, -41.83, -64.86);
+            rr_renderer_line_to(renderer, -29.53, -48.03);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xffe7f048);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 0.06, 42.80);
+            rr_renderer_bezier_curve_to(renderer, -23.49, 42.80, -42.58, 23.71,
+                                        -42.58, 0.16);
+            rr_renderer_quadratic_curve_to(renderer, -42.58, -23.57, -47.40,
+                                           -47.29);
+            rr_renderer_quadratic_curve_to(renderer, -23.67, -42.47, 0.06,
+                                           -42.47);
+            rr_renderer_bezier_curve_to(renderer, 23.61, -42.47, 42.69, -23.39,
+                                        42.69, 0.16);
+            rr_renderer_bezier_curve_to(renderer, 42.69, 23.71, 23.61, 42.80,
+                                        0.06, 42.80);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xffd4cb4e);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -17.00, -3.60);
+            rr_renderer_bezier_curve_to(renderer, -20.72, -7.33, -20.72, -13.36,
+                                        -17.00, -17.08);
+            rr_renderer_bezier_curve_to(renderer, -15.22, -18.87, -12.79,
+                                        -19.87, -10.27, -19.87);
+            rr_renderer_bezier_curve_to(renderer, -7.74, -19.87, -5.32, -18.87,
+                                        -3.53, -17.08);
+            rr_renderer_line_to(renderer, 59.09, 45.54);
+            rr_renderer_bezier_curve_to(renderer, 62.81, 49.26, 62.81, 55.29,
+                                        59.09, 59.02);
+            rr_renderer_bezier_curve_to(renderer, 55.37, 62.74, 49.34, 62.74,
+                                        45.62, 59.02);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xffd4cb4e);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -59.44, 4.49);
+            rr_renderer_line_to(renderer, -64.96, -41.73);
+            rr_renderer_line_to(renderer, -48.13, -29.42);
+            rr_renderer_fill(renderer);
+            rr_renderer_scale(renderer, 1 / 0.2);
+             break;
+        case rr_petal_id_missile:
+            rr_renderer_set_fill(renderer, 0xffcdb124);
+            rr_renderer_set_stroke(renderer, 0xffa68e1a);
+            rr_renderer_set_line_width(renderer, 3.0f);
+            rr_renderer_set_line_join(renderer, 1.0f);
+            rr_renderer_set_line_cap(renderer, 1.0f);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 15.00, 0.00);
+            rr_renderer_line_to(renderer, -10.50, 6.06);
+            rr_renderer_line_to(renderer, -10.50, -6.06);
+            rr_renderer_line_to(renderer, 15.00, 0.00);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            break;
+        case rr_petal_id_rake:
+            rr_renderer_scale(renderer, 0.07);
+            rr_renderer_translate(renderer, -103 ,-210);
+            rr_renderer_set_fill(renderer, 0xffbf924d);
+            rr_renderer_set_stroke(renderer, 0xff806033);
+            rr_renderer_set_line_width(renderer, 5.0f);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 94.5, 107.5);
+            rr_renderer_line_to(renderer, 94.5, 410.0);
+            rr_renderer_bezier_curve_to(renderer, 94.5, 414.142, 97.8579, 417.5, 102.0, 417.5);
+            rr_renderer_line_to(renderer, 104.0, 417.5);
+            rr_renderer_bezier_curve_to(renderer, 108.142, 417.5, 111.5, 414.142, 111.5, 410.0);
+            rr_renderer_line_to(renderer, 111.5, 107.5);
+            rr_renderer_line_to(renderer, 94.5, 107.5);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_set_fill(renderer, 0xffc0c0c0);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 91.0, 96.0);
+            rr_renderer_line_to(renderer, 115.0, 96.0);
+            rr_renderer_line_to(renderer, 115.0, 170.0);
+            rr_renderer_bezier_curve_to(renderer, 115.0, 170.552, 114.552, 171.0, 114.0, 171.0);
+            rr_renderer_bezier_curve_to(renderer, 91.4477, 171.0, 91.0, 170.552, 91.0, 170.0);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_stroke(renderer, 0xffffffff);
+            rr_renderer_set_line_width(renderer, 4.0f);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 106.0, 109.0);
+            rr_renderer_bezier_curve_to(renderer, 106.0, 107.895, 106.895, 107.0, 108.0, 107.0);
+            rr_renderer_bezier_curve_to(renderer, 109.105, 107.0, 110.0, 107.895, 110.0, 109.0);
+            rr_renderer_line_to(renderer, 110.0, 157.0);
+            rr_renderer_bezier_curve_to(renderer, 110.0, 158.105, 109.105, 159.0, 108.0, 159.0);
+            rr_renderer_bezier_curve_to(renderer, 106.895, 159.0, 106.0, 158.105, 106.0, 157.0);
+            rr_renderer_line_to(renderer, 106.0, 109.0);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_set_fill(renderer, 0xff1f2021);
+            rr_renderer_set_stroke(renderer, 0xff131415);
+            rr_renderer_set_line_width(renderer, 3.0f);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 5.0, 1.5);
+            rr_renderer_line_to(renderer, 5.8418, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 7.77479, 1.5, 9.3418, 3.067, 9.3418, 5.0);
+            rr_renderer_line_to(renderer, 9.3418, 77.7227);
+            rr_renderer_line_to(renderer, 23.1846, 77.7227);
+            rr_renderer_line_to(renderer, 23.1846, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 23.1846, 3.067, 24.7516, 1.5, 26.6846, 1.5);
+            rr_renderer_line_to(renderer, 27.5264, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 29.4593, 1.50003, 31.0264, 3.06702, 31.0264, 5.0);
+            rr_renderer_line_to(renderer, 31.0264, 77.7227);
+            rr_renderer_line_to(renderer, 44.8682, 77.7227);
+            rr_renderer_line_to(renderer, 44.8682, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 44.8682, 3.06709, 46.4353, 1.50014, 48.3682, 1.5);
+            rr_renderer_line_to(renderer, 49.2109, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 51.1437, 1.50022, 52.7109, 3.06714, 52.7109, 5.0);
+            rr_renderer_line_to(renderer, 52.7109, 77.7227);
+            rr_renderer_line_to(renderer, 66.5527, 77.7227);
+            rr_renderer_line_to(renderer, 66.5527, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 66.5527, 3.067, 68.1197, 1.5, 70.0527, 1.5);
+            rr_renderer_line_to(renderer, 70.8945, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 72.8275, 1.5, 74.3945, 3.067, 74.3945, 5.0);
+            rr_renderer_line_to(renderer, 74.3945, 77.7227);
+            rr_renderer_line_to(renderer, 88.2373, 77.7227);
+            rr_renderer_line_to(renderer, 88.2373, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 88.2373, 3.067, 89.8043, 1.5, 91.7373, 1.5);
+            rr_renderer_line_to(renderer, 92.5791, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 94.512, 1.50009, 96.0791, 3.06706, 96.0791, 5.0);
+            rr_renderer_line_to(renderer, 96.0791, 77.7227);
+            rr_renderer_line_to(renderer, 109.921, 77.7227);
+            rr_renderer_line_to(renderer, 109.921, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 109.921, 3.06706, 111.488, 1.50008, 113.421, 1.5);
+            rr_renderer_line_to(renderer, 114.263, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 116.196, 1.5, 117.763, 3.067, 117.763, 5.0);
+            rr_renderer_line_to(renderer, 117.763, 77.7227);
+            rr_renderer_line_to(renderer, 131.605, 77.7227);
+            rr_renderer_line_to(renderer, 131.605, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 131.605, 3.067, 133.172, 1.5, 135.105, 1.5);
+            rr_renderer_line_to(renderer, 135.947, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 137.88, 1.5, 139.447, 3.067, 139.447, 5.0);
+            rr_renderer_line_to(renderer, 139.447, 77.7227);
+            rr_renderer_line_to(renderer, 153.289, 77.7227);
+            rr_renderer_line_to(renderer, 153.289, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 153.289, 3.06714, 154.856, 1.50022, 156.789, 1.5);
+            rr_renderer_line_to(renderer, 157.632, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 159.565, 1.50014, 161.132, 3.06709, 161.132, 5.0);
+            rr_renderer_line_to(renderer, 161.132, 77.7227);
+            rr_renderer_line_to(renderer, 174.974, 77.7227);
+            rr_renderer_line_to(renderer, 174.974, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 174.974, 3.06702, 176.541, 1.50002, 178.474, 1.5);
+            rr_renderer_line_to(renderer, 179.315, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 181.248, 1.5, 182.815, 3.067, 182.815, 5.0);
+            rr_renderer_line_to(renderer, 182.815, 77.7227);
+            rr_renderer_line_to(renderer, 196.658, 77.7227);
+            rr_renderer_line_to(renderer, 196.658, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 196.658, 3.067, 198.225, 1.5, 200.158, 1.5);
+            rr_renderer_line_to(renderer, 201.0, 1.5);
+            rr_renderer_bezier_curve_to(renderer, 202.933, 1.5, 204.5, 3.06701, 204.5, 5.0);
+            rr_renderer_line_to(renderer, 204.5, 91.0);
+            rr_renderer_bezier_curve_to(renderer, 204.5, 94.0376, 202.038, 96.5, 199.0, 96.5);
+            rr_renderer_line_to(renderer, 7.0, 96.5);
+            rr_renderer_bezier_curve_to(renderer, 3.96244, 96.5, 1.5, 94.0376, 1.5, 91.0);
+            rr_renderer_line_to(renderer, 1.5, 5.0);
+            rr_renderer_bezier_curve_to(renderer, 1.5, 3.06701, 3.067, 1.5, 5.0, 1.5);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            break;
+        case rr_petal_id_branch:
+            rr_renderer_scale(renderer, 0.1);
+            rr_renderer_set_fill(renderer, 0xff2f190b);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -58.631, -32.99924999999999);
+            rr_renderer_bezier_curve_to(renderer, -77.817943, -21.22031899999999, -83.809772, 3.8741800000000097, -72.014125, 23.05084500000001);
+            rr_renderer_line_to(renderer, -14.385780000000004, 116.73968500000001);
+            rr_renderer_bezier_curve_to(renderer, -8.721305500000003, 125.94863900000001, 0.37136899999999606, 132.53341700000001, 10.891959999999997, 135.04541);
+            rr_renderer_bezier_curve_to(renderer, 21.412551999999998, 137.557434, 32.499266999999996, 135.79089340000002, 41.713165, 130.1344603);
+            rr_renderer_bezier_curve_to(renderer, 60.900099999999995, 118.3555293, 66.891937, 93.2610473, 55.096283, 74.08435030000001);
+            rr_renderer_line_to(renderer, -2.532057000000002, -19.604479699999985);
+            rr_renderer_bezier_curve_to(renderer, -14.327704000000002, -38.78114569999998, -39.444057, -44.778200699999985, -58.630997, -32.99925469999998);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff2f190b);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 56.71646000000001, -141.013626);
+            rr_renderer_bezier_curve_to(renderer, 36.47241000000001, -146.608389, 15.535796000000012, -134.73007199999998, 9.95320800000001, -114.48266199999999);
+            rr_renderer_line_to(renderer, -24.440451999999986, 10.259312000000008);
+            rr_renderer_bezier_curve_to(renderer, -27.121306799999985, 19.98245700000001, -25.830489499999985, 30.37465300000001, -20.851973999999988, 39.14973900000001);
+            rr_renderer_bezier_curve_to(renderer, -15.873458399999988, 47.92484000000001, -7.615057999999987, 54.36400300000001, 2.1064760000000113, 57.05069400000001);
+            rr_renderer_bezier_curve_to(renderer, 22.350526000000013, 62.64546630000001, 43.28715600000001, 50.767140000000005, 48.86973600000002, 30.519734000000007);
+            rr_renderer_line_to(renderer, 83.26339600000001, -94.22223599999998);
+            rr_renderer_bezier_curve_to(renderer, 88.84597660000001, -114.46964199999998, 76.96050900000002, -135.41886599999998, 56.71646000000001, -141.013626);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff2f190b);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -16.603480000000005, -163.065623);
+            rr_renderer_bezier_curve_to(renderer, -40.80465600000001, -159.33266279999998, -57.395278000000005, -136.687899, -53.659667000000006, -112.48712799999998);
+            rr_renderer_line_to(renderer, -16.846049000000008, 126.006032);
+            rr_renderer_bezier_curve_to(renderer, -15.052141800000008, 137.627645, -8.714961000000008, 148.061147, 0.771382999999993, 155.011312);
+            rr_renderer_bezier_curve_to(renderer, 10.257733999999994, 161.9614463, 22.116177999999994, 164.85890700000002, 33.73798899999999, 163.066274);
+            rr_renderer_bezier_curve_to(renderer, 57.93917599999999, 159.3333333, 74.529799, 136.688558, 70.79418899999999, 112.48778399999999);
+            rr_renderer_line_to(renderer, 33.980558999999985, -126.005376);
+            rr_renderer_bezier_curve_to(renderer, 30.244947999999987, -150.206146, 7.597708999999984, -166.798586, -16.603479000000014, -163.065626);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff4a2810);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 51.41475, -121.752613);
+            rr_renderer_bezier_curve_to(renderer, 41.517243, -124.4845046, 31.28051, -118.6752357, 28.550355, -108.777252);
+            rr_renderer_line_to(renderer, -5.569326999999998, 14.921368000000001);
+            rr_renderer_bezier_curve_to(renderer, -6.880392699999998, 19.674557, -6.2496553699999975, 24.754208, -3.8158784999999975, 29.0428585);
+            rr_renderer_bezier_curve_to(renderer, -1.3820939999999977, 33.3315245, 2.655366500000002, 36.477886500000004, 7.408318500000003, 37.7897915);
+            rr_renderer_bezier_curve_to(renderer, 17.3058255, 40.5216793, 27.542565500000002, 34.7124142, 30.272713500000002, 24.8144195);
+            rr_renderer_line_to(renderer, 64.39239549999999, -98.8842005);
+            rr_renderer_bezier_curve_to(renderer, 67.12254379999999, -108.7821845, 61.312256299999994, -119.02072050000001, 51.41474949999999, -121.7526125);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff5b3316);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -13.790999999999997, -144.907005);
+            rr_renderer_bezier_curve_to(renderer, -28.300482999999996, -142.6709706, -38.247882, -129.096386, -36.009142999999995, -114.587322);
+            rr_renderer_line_to(renderer, 0.6015170000000083, 122.682928);
+            rr_renderer_bezier_curve_to(renderer, 1.6765979000000082, 129.650427, 5.475555700000008, 135.905981, 11.162659000000009, 140.07349200000002);
+            rr_renderer_bezier_curve_to(renderer, 16.84976230000001, 144.24097250000003, 23.959160000000008, 145.9790096, 30.92685700000001, 144.90521800000002);
+            rr_renderer_bezier_curve_to(renderer, 45.43634000000001, 142.66919500000003, 55.38374300000001, 129.09461000000002, 53.14500400000001, 114.58551600000001);
+            rr_renderer_line_to(renderer, 16.534340000000007, -122.68471399999999);
+            rr_renderer_bezier_curve_to(renderer, 14.295601000000008, -137.19377799999998, 0.718483000000008, -147.143034, -13.790999999999993, -144.90699999999998);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff5b3316);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -49.23036, -17.70284000000001);
+            rr_renderer_bezier_curve_to(renderer, -59.445932, -11.425099500000009, -62.633959, 1.9427599999999927, -56.351011199999995, 12.15513099999999);
+            rr_renderer_line_to(renderer, 2.4387648000000084, 107.712671);
+            rr_renderer_bezier_curve_to(renderer, 5.4559386000000085, 112.6168153, 10.298322800000008, 116.122522, 15.90063280000001, 117.458612);
+            rr_renderer_bezier_curve_to(renderer, 21.502950800000008, 118.7946716, 27.40628580000001, 117.85161737, 32.31197880000001, 114.83693840000001);
+            rr_renderer_bezier_curve_to(renderer, 42.52755480000001, 108.55922840000001, 45.715573800000016, 95.1913384, 39.43263000000001, 84.97896740000002);
+            rr_renderer_line_to(renderer, -19.35714999999999, -10.57855859999998);
+            rr_renderer_bezier_curve_to(renderer, -25.64009369999999, -20.79093059999998, -39.01478499999999, -23.98058159999998, -49.23035999999999, -17.702841599999978);
+            rr_renderer_fill(renderer);
+            break;
+        case rr_petal_id_ruby:
+        /*
+            rr_renderer_set_fill(renderer, 0xffeb5b4b);
+            rr_renderer_set_stroke(renderer, 0xffb34230);
+            rr_renderer_set_line_cap(renderer, 1);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_set_line_width(renderer, 3);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 0.00, -9.00);
+            rr_renderer_line_to(renderer, -10.00, 9.00);
+            rr_renderer_line_to(renderer, 10.00, 9.00);
+            rr_renderer_line_to(renderer, 0.00, -9.00);
+
+            //rr_renderer_move_to(renderer, 0.00, 9.00);
+            //rr_renderer_line_to(renderer, 9.00, -9.00);
+            //rr_renderer_line_to(renderer, -9.00, -9.00);
+            //rr_renderer_line_to(renderer, 0.00, 9.00);
+
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            break;
+        */
+            rr_renderer_set_stroke(renderer, 0xffb34230);
+            rr_renderer_set_fill(renderer, 0xffeb5b4b);
+            rr_renderer_rotate(renderer, M_PI / 2.25);
+            rr_renderer_set_line_width(renderer, 3.0f);
+            rr_renderer_begin_path(renderer);
+
+            const float radius_ruby = 10.0f;
+            const int num_vertices_ruby = 3;
+            const float angle_increment_ruby = 2.0f * M_PI / num_vertices_ruby;
+            for (int i = 0; i < num_vertices_ruby; ++i) {
+                float angle = i * angle_increment_ruby; 
+                float x = radius_ruby * cos(angle);
+                float y = radius_ruby * sin(angle);
+                if (i == 0) {
+                    rr_renderer_move_to(renderer, x, y);
+                } else {
+                    rr_renderer_line_to(renderer, x, y);
+                }
+            }
+            rr_renderer_line_to(renderer, radius_ruby * cos(0.0f), radius_ruby * sin(0.0f)); 
+            
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            break;
+        case rr_petal_id_square:
+            rr_renderer_scale(renderer, 0.2f);
+            rr_renderer_rotate(renderer, 35.0f);
+            rr_square_draw(renderer);
+            break;
+        case rr_petal_id_mjolnir:
+        {
+            rr_draw_custom_handle(renderer, 0.0f, -1.54f, 24.39f, 9.45f, 8.10f,
+                                  0.72f, 0.64f, 0xff654a19, 0xff825828);
+            rr_draw_barrel_shape(renderer, 0.0f, -10.0f, 16.29f, 9.36f,
+                                 0.0f, 1.98f, 3.42f, 0xff666666);
+            rr_draw_barrel_shape(renderer, 0.0f, -10.0f, 14.49f, 7.56f,
+                                 3.15f, 1.62f, 0.90f, 0xff808080);
+            rr_renderer_set_fill(renderer, 0xff666666);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 0.0f, -10.0f, 7.2f);
+            rr_renderer_fill(renderer);
+            rr_draw_custom_petal(renderer, 0.0f, -10.0f, 10, 5.76f, 2.79f,
+                                 0.00f, 1.00f, 0.0f, 0xff3df2f2, 0xff00c2c2, 0.54f);
+            break;
+        }
+
+        case rr_petal_id_moon:
+            rr_renderer_set_fill(renderer, 0xff878787);
+            rr_renderer_set_stroke(renderer, 0xff6f6d6e);
+            rr_renderer_set_line_width(renderer, 2.0f);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 0.0f, 0.0f, 9.0f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_set_fill(renderer, 0xff848484);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 0.38f, 0.32f, 1.65f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff848484);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, -4.05f, -3.14f, 3.20f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff848484);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 4.02f, 2.99f, 3.38f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff848484);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, -3.66f, 3.15f, 2.54f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff848484);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 2.22f, -1.87f, 1.55f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff848484);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 1.00f, -5.61f, 2.60f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff999999);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 0.38f, 0.32f, 1.15f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff999999);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, -4.05f, -3.14f, 2.70f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff999999);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 4.02f, 2.99f, 2.88f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff999999);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, -3.66f, 3.15f, 2.04f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff999999);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 2.22f, -1.87f, 1.05f);
+            rr_renderer_fill(renderer);
+            rr_renderer_set_fill(renderer, 0xff999999);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_arc(renderer, 1.00f, -5.61f, 2.10f);
+            rr_renderer_fill(renderer);
+            break;
+        case rr_petal_id_stick:
+             rr_stick_draw(renderer);
+             break;
+        case rr_petal_id_hell_star:
+        {
+            {
+                struct rr_renderer_context_state st0;
+                rr_renderer_context_state_init(renderer, &st0);
+                rr_renderer_rotate(renderer, -0.37f);
+                rr_renderer_set_fill(renderer, 0xffAD1617);
+                rr_renderer_set_stroke(renderer, 0xff8B1312);
+                rr_renderer_set_line_width(renderer, 3.0f);
+                rr_renderer_set_line_join(renderer, 1);
+                rr_renderer_begin_path(renderer);
+                rr_renderer_move_to(renderer, -0.41f, -24.83f);
+                rr_renderer_quadratic_curve_to(renderer, 0.0f, -26.0f, 0.41f, -24.83f);
+                rr_renderer_line_to(renderer, 5.71f, -9.59f);
+                rr_renderer_quadratic_curve_to(renderer, 6.11f, -8.41f, 7.35f, -8.39f);
+                rr_renderer_line_to(renderer, 23.49f, -8.06f);
+                rr_renderer_quadratic_curve_to(renderer, 24.73f, -8.03f, 23.74f, -7.28f);
+                rr_renderer_line_to(renderer, 10.88f, 2.46f);
+                rr_renderer_quadratic_curve_to(renderer, 9.89f, 3.21f, 10.25f, 4.4f);
+                rr_renderer_line_to(renderer, 14.92f, 19.85f);
+                rr_renderer_quadratic_curve_to(renderer, 15.28f, 21.03f, 14.26f, 20.33f);
+                rr_renderer_line_to(renderer, 1.02f, 11.11f);
+                rr_renderer_quadratic_curve_to(renderer, 0.0f, 10.4f, -1.02f, 11.11f);
+                rr_renderer_line_to(renderer, -14.26f, 20.33f);
+                rr_renderer_quadratic_curve_to(renderer, -15.28f, 21.03f, -14.92f, 19.85f);
+                rr_renderer_line_to(renderer, -10.25f, 4.4f);
+                rr_renderer_quadratic_curve_to(renderer, -9.89f, 3.21f, -10.88f, 2.46f);
+                rr_renderer_line_to(renderer, -23.74f, -7.28f);
+                rr_renderer_quadratic_curve_to(renderer, -24.73f, -8.03f, -23.49f, -8.06f);
+                rr_renderer_line_to(renderer, -7.35f, -8.39f);
+                rr_renderer_quadratic_curve_to(renderer, -6.11f, -8.41f, -5.71f, -9.59f);
+                rr_renderer_line_to(renderer, -0.41f, -24.83f);
+                rr_renderer_fill(renderer);
+                rr_renderer_stroke(renderer);
+                rr_renderer_context_state_free(renderer, &st0);
+            }
+            {
+                struct rr_renderer_context_state st1;
+                rr_renderer_context_state_init(renderer, &st1);
+                rr_renderer_rotate(renderer, 0.3f);
+                rr_renderer_set_fill(renderer, 0xffAD1617);
+                rr_renderer_set_stroke(renderer, 0xff8B1312);
+                rr_renderer_set_line_width(renderer, 3.0f);
+                rr_renderer_set_line_join(renderer, 1);
+                rr_renderer_begin_path(renderer);
+                rr_renderer_move_to(renderer, -0.48f, -9.65f);
+                rr_renderer_quadratic_curve_to(renderer, 0.0f, -10.0f, 0.48f, -9.65f);
+                rr_renderer_line_to(renderer, 9.04f, -3.44f);
+                rr_renderer_quadratic_curve_to(renderer, 9.51f, -3.09f, 9.33f, -2.53f);
+                rr_renderer_line_to(renderer, 6.06f, 7.53f);
+                rr_renderer_quadratic_curve_to(renderer, 5.88f, 8.09f, 5.29f, 8.09f);
+                rr_renderer_line_to(renderer, -5.29f, 8.09f);
+                rr_renderer_quadratic_curve_to(renderer, -5.88f, 8.09f, -6.06f, 7.53f);
+                rr_renderer_line_to(renderer, -9.33f, -2.53f);
+                rr_renderer_quadratic_curve_to(renderer, -9.51f, -3.09f, -9.04f, -3.44f);
+                rr_renderer_line_to(renderer, -0.48f, -9.65f);
+                rr_renderer_fill(renderer);
+                rr_renderer_stroke(renderer);
+                rr_renderer_context_state_free(renderer, &st1);
+            }
+            break;
+        }
+        case rr_petal_id_crown:
+        {
+            {
+                struct rr_renderer_context_state st0;
+                rr_renderer_context_state_init(renderer, &st0);
+                rr_renderer_scale(renderer, 0.4f);
+                rr_petal_crown_draw(renderer);
+                rr_renderer_context_state_free(renderer, &st0);
+            }
+            break;
+        }
+        case rr_petal_id_totem:
+        {
+            struct rr_renderer_context_state st0;
+            rr_renderer_context_state_init(renderer, &st0);
+            rr_renderer_scale(renderer, 1.0f);
+            rr_petal_totem_draw(renderer);
+            rr_renderer_context_state_free(renderer, &st0);
+            break;
+        }
+        case rr_petal_id_crown_pharaoh:
+        {
+            struct rr_renderer_context_state st0;
+            rr_renderer_context_state_init(renderer, &st0);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 2.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -21.0f, 4.0f);
+            rr_renderer_line_to(renderer, 21.0f, 4.0f);
+            rr_renderer_line_to(renderer, 21.0f, 9.0f);
+            rr_renderer_quadratic_curve_to(renderer, 21.0f, 15.0f, 18.0f, 15.5f);
+            rr_renderer_line_to(renderer, -18.0f, 15.5f);
+            rr_renderer_quadratic_curve_to(renderer, -21.0f, 15.0f, -21.0f, 9.0f);
+            rr_renderer_line_to(renderer, -21.0f, 4.0f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st0);
+            struct rr_renderer_context_state st1;
+            rr_renderer_context_state_init(renderer, &st1);
+            rr_renderer_set_fill(renderer, 0xff2B3990);
+            rr_renderer_set_stroke(renderer, 0xff1B2360);
+            rr_renderer_set_line_width(renderer, 2.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -21.0f, 12.0f);
+            rr_renderer_line_to(renderer, -21.0f, -4.0f);
+            rr_renderer_quadratic_curve_to(renderer, -21.0f, -24.0f, -8.0f, -29.0f);
+            rr_renderer_quadratic_curve_to(renderer, 0.0f, -31.5f, 8.0f, -29.0f);
+            rr_renderer_quadratic_curve_to(renderer, 21.0f, -24.0f, 21.0f, -4.0f);
+            rr_renderer_line_to(renderer, 21.0f, 12.0f);
+            rr_renderer_line_to(renderer, 13.0f, 12.0f);
+            rr_renderer_line_to(renderer, 13.0f, -4.0f);
+            rr_renderer_quadratic_curve_to(renderer, 13.0f, -18.0f, 5.0f, -21.0f);
+            rr_renderer_quadratic_curve_to(renderer, 0.0f, -22.5f, -5.0f, -21.0f);
+            rr_renderer_quadratic_curve_to(renderer, -13.0f, -18.0f, -13.0f, -4.0f);
+            rr_renderer_line_to(renderer, -13.0f, 12.0f);
+            rr_renderer_line_to(renderer, -21.0f, 12.0f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st1);
+            struct rr_renderer_context_state st2;
+            rr_renderer_context_state_init(renderer, &st2);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 2.0f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -19.0f, -4.0f);
+            rr_renderer_line_to(renderer, -15.0f, -4.0f);
+            rr_renderer_line_to(renderer, -15.0f, 12.0f);
+            rr_renderer_line_to(renderer, -19.0f, 12.0f);
+            rr_renderer_line_to(renderer, -19.0f, -4.0f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st2);
+            struct rr_renderer_context_state st3;
+            rr_renderer_context_state_init(renderer, &st3);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 2.0f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, 19.0f, -4.0f);
+            rr_renderer_line_to(renderer, 15.0f, -4.0f);
+            rr_renderer_line_to(renderer, 15.0f, 12.0f);
+            rr_renderer_line_to(renderer, 19.0f, 12.0f);
+            rr_renderer_line_to(renderer, 19.0f, -4.0f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st3);
+            struct rr_renderer_context_state st4;
+            rr_renderer_context_state_init(renderer, &st4);
+            rr_renderer_rotate(renderer, -0.70f);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 1.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -2.2f, -21.5f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st4);
+            struct rr_renderer_context_state st5;
+            rr_renderer_context_state_init(renderer, &st5);
+            rr_renderer_rotate(renderer, -0.35f);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 1.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -2.2f, -21.5f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st5);
+            struct rr_renderer_context_state st6;
+            rr_renderer_context_state_init(renderer, &st6);
+            rr_renderer_rotate(renderer, 0.0f);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 1.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -2.2f, -21.5f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st6);
+            struct rr_renderer_context_state st7;
+            rr_renderer_context_state_init(renderer, &st7);
+            rr_renderer_rotate(renderer, 0.35f);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 1.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -2.2f, -21.5f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st7);        
+            struct rr_renderer_context_state st8;
+            rr_renderer_context_state_init(renderer, &st8);
+            rr_renderer_rotate(renderer, 0.70f);
+            rr_renderer_set_fill(renderer, 0xffFFC91F);
+            rr_renderer_set_stroke(renderer, 0xffC79300);
+            rr_renderer_set_line_width(renderer, 1.5f);
+            rr_renderer_set_line_join(renderer, 1);
+            rr_renderer_begin_path(renderer);
+            rr_renderer_move_to(renderer, -2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 1.6f, -29.0f);
+            rr_renderer_line_to(renderer, 2.2f, -21.5f);
+            rr_renderer_line_to(renderer, -2.2f, -21.5f);
+            rr_renderer_fill(renderer);
+            rr_renderer_stroke(renderer);
+            rr_renderer_context_state_free(renderer, &st8);
+        }
+        default:
+        break;
         }
     }
 }
@@ -2188,9 +4116,14 @@ void rr_renderer_draw_static_petal(struct rr_renderer *renderer, uint8_t id,
         rr_renderer_rotate(renderer, 1.0f - M_PI / 4.0f);
     if (count <= 1)
     {
+
         if (id == rr_petal_id_shell)
             rr_renderer_rotate(renderer, 1.0f);
         else if (id == rr_petal_id_leaf)
+            rr_renderer_rotate(renderer, -1.0f);
+        else if (id == rr_petal_id_golden_leaf)
+            rr_renderer_rotate(renderer, -1.0f);
+        else if (id == rr_petal_id_missile)
             rr_renderer_rotate(renderer, -1.0f);
         else if (id == rr_petal_id_magnet)
             rr_renderer_rotate(renderer, -1.0f);
@@ -2212,6 +4145,10 @@ void rr_renderer_draw_static_petal(struct rr_renderer *renderer, uint8_t id,
             rr_renderer_rotate(renderer, -1.0f);
         else if (id == rr_petal_id_wax)
             rr_renderer_rotate(renderer, 0.3f);
+        else if (id == rr_petal_id_rake)
+            rr_renderer_rotate(renderer, 0.5f);
+        else if (id == rr_petal_id_branch)
+            rr_renderer_rotate(renderer, 1.0f);
         rr_renderer_draw_petal(renderer, id, flags);
     }
     else
@@ -2238,8 +4175,12 @@ void rr_renderer_draw_static_petal(struct rr_renderer *renderer, uint8_t id,
                 rr_renderer_rotate(renderer, -1.0f);
             else if (id == rr_petal_id_stinger && rarity >= rr_rarity_id_exotic)
                 rr_renderer_rotate(renderer, M_PI);
+            else if (id == rr_petal_id_square)
+                rr_renderer_rotate(renderer, -M_PI / 4);
             else if (id == rr_petal_id_wax)
                 rr_renderer_rotate(renderer, 0.3f);
+            else if (id == rr_petal_id_branch)
+                rr_renderer_rotate(renderer, -0.75f + M_PI);
             rr_renderer_draw_petal(renderer, id, flags);
             rr_renderer_context_state_free(renderer, &state);
             rr_renderer_rotate(renderer, M_PI * 2.0f / count);

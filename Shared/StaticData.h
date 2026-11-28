@@ -53,6 +53,9 @@ enum rr_serverbound_packet_header
     rr_serverbound_chat,
     rr_serverbound_chat_block,
     rr_serverbound_dev_cheat,
+    rr_serverbound_petal_swap_slots,
+    rr_serverbound_equip_petal,
+    rr_serverbound_unequip_petal,
 };
 
 enum rr_clientbound_packet_header
@@ -88,68 +91,90 @@ enum rr_dev_cheat_type
 
 enum rr_biome_id
 {
-    rr_biome_id_hell_creek,
-    rr_biome_id_pvp,
-    rr_biome_id_garden,
-    rr_biome_id_beehive,
-    rr_biome_id_max
+    rr_biome_id_hell_creek, // 0
+    rr_biome_id_garden,     // 1
+    rr_biome_id_ocean,      // 2
+    rr_biome_id_beehive,    // 3
+    rr_biome_id_max         // 4
 };
 
 enum rr_rarity_id
 {
-    rr_rarity_id_common,
-    rr_rarity_id_unusual,
-    rr_rarity_id_rare,
-    rr_rarity_id_epic,
-    rr_rarity_id_legendary,
-    rr_rarity_id_mythic,
-    rr_rarity_id_exotic,
-    rr_rarity_id_ultimate,
-    rr_rarity_id_max
+    rr_rarity_id_common,     // 0
+    rr_rarity_id_unusual,    // 1
+    rr_rarity_id_rare,       // 2
+    rr_rarity_id_epic,       // 3
+    rr_rarity_id_legendary,  // 4
+    rr_rarity_id_mythic,     // 5
+    rr_rarity_id_exotic,     // 6
+    rr_rarity_id_ultimate,   // 7
+    rr_rarity_id_max         // 8
 };
 
 enum rr_petal_id
 {
-    rr_petal_id_none,      // 0
-    rr_petal_id_basic,     // 1
-    rr_petal_id_pellet,    // 2
-    rr_petal_id_fossil,    // 3
-    rr_petal_id_stinger,   // 4
-    rr_petal_id_berry,     // 5
-    rr_petal_id_shell,     // 6
-    rr_petal_id_peas,      // 7
-    rr_petal_id_leaf,      // 8
-    rr_petal_id_egg,       // 9
-    rr_petal_id_magnet,    // 10
-    rr_petal_id_uranium,   // 11
-    rr_petal_id_feather,   // 12
-    rr_petal_id_azalea,    // 13
-    rr_petal_id_bone,      // 14
-    rr_petal_id_web,       // 15
-    rr_petal_id_seed,      // 16
-    rr_petal_id_gravel,    // 17
-    rr_petal_id_club,      // 18
-    rr_petal_id_crest,     // 19
-    rr_petal_id_droplet,   // 20
-    rr_petal_id_beak,      // 21
-    rr_petal_id_lightning, // 22
-    rr_petal_id_third_eye, // 23
-    rr_petal_id_nest,      // 24
-    rr_petal_id_fireball,  // 25
-    rr_petal_id_meat,      // 26
-    rr_petal_id_bubble,    // 27
-    rr_petal_id_meteor,    // 28
+    //hell creek
+    rr_petal_id_none,        // 0
+    rr_petal_id_basic,       // 1
+    rr_petal_id_pellet,      // 2
+    rr_petal_id_fossil,      // 3
+    rr_petal_id_stinger,     // 4
+    rr_petal_id_berry,       // 5
+    rr_petal_id_shell,       // 6
+    rr_petal_id_peas,        // 7
+    rr_petal_id_leaf,        // 8
+    rr_petal_id_egg,         // 9
+    rr_petal_id_magnet,      // 10
+    rr_petal_id_uranium,     // 11
+    rr_petal_id_feather,     // 12
+    rr_petal_id_azalea,      // 13
+    rr_petal_id_bone,        // 14
+    rr_petal_id_web,         // 15
+    rr_petal_id_seed,        // 16
+    rr_petal_id_gravel,      // 17
+    rr_petal_id_club,        // 18
+    rr_petal_id_crest,       // 19
+    rr_petal_id_droplet,     // 20
+    rr_petal_id_beak,        // 21
+    rr_petal_id_lightning,   // 22
+    rr_petal_id_third_eye,   // 23
+    rr_petal_id_nest,        // 24
+    rr_petal_id_fireball,    // 25
+    rr_petal_id_meat,        // 26
+    rr_petal_id_bubble,      // 27
+    rr_petal_id_meteor,      // 28
 
-    rr_petal_id_mandible,  // 29
-    rr_petal_id_wax,       // 30
-    rr_petal_id_sand,      // 31
-    rr_petal_id_mint,      // 32
+    //garden
+    rr_petal_id_mandible,    // 29
+    rr_petal_id_wax,         // 30
+    rr_petal_id_sand,        // 31
+    rr_petal_id_mint,        // 32
+    rr_petal_id_rice,        // 33
+    rr_petal_id_golden_leaf, // 34
+    rr_petal_id_missile,     // 35
+    rr_petal_id_rake,        // 36
+    rr_petal_id_branch,      // 37
 
-    rr_petal_id_max,       // 33
+    //ocean
+
+    //miscellaneous
+    rr_petal_id_ruby,        // 38
+    rr_petal_id_square,      // 39
+    rr_petal_id_mjolnir,     // 40
+    rr_petal_id_moon,        // 41
+    rr_petal_id_stick,       // 42
+    rr_petal_id_hell_star,   // 43
+    rr_petal_id_crown,       // 44
+    rr_petal_id_totem,       // 45
+    rr_petal_id_crown_pharaoh, // 46
+
+    //max
+    rr_petal_id_max,         // 47
 };
 
 enum rr_mob_id
 {
+    //hell creek
     rr_mob_id_triceratops,        // 0
     rr_mob_id_trex,               // 1
     rr_mob_id_fern,               // 2
@@ -163,6 +188,7 @@ enum rr_mob_id
     rr_mob_id_quetzalcoatlus,     // 10
     rr_mob_id_edmontosaurus,      // 11
 
+    //garden
     rr_mob_id_ant,                // 12
     rr_mob_id_hornet,             // 13
     rr_mob_id_dragonfly,          // 14
@@ -171,8 +197,21 @@ enum rr_mob_id
     rr_mob_id_spider,             // 17
     rr_mob_id_house_centipede,    // 18
     rr_mob_id_lanternfly,         // 19
+    rr_mob_id_pectinodon,         // 20
 
-    rr_mob_id_max,                // 20
+    //miscellaneous
+    rr_mob_id_square,             // 21
+    rr_mob_id_sandstorm,          // 22
+
+    //ocean
+    rr_mob_id_kelp,               // 23
+    rr_mob_id_king_mackarel,      // 24
+    rr_mob_id_seagull,            // 25
+    rr_mob_id_sea_snail,          // 26
+    rr_mob_id_whirlpool,          // 27
+
+    //max
+    rr_mob_id_max,                // 28
 };
 
 struct rr_petal_base_stat_scale
@@ -229,6 +268,9 @@ struct rr_mob_rarity_scale
 };
 
 extern struct rr_petal_data RR_PETAL_DATA[rr_petal_id_max];
+extern float const RR_TOTEM_REGEN_RATES[rr_rarity_id_max];
+#define RR_TOTEM_MAX_STACKS (10)
+#define RR_TOTEM_TICKS_PER_STACK (375) // 15 seconds at 25 tps
 extern char const *RR_PETAL_NAMES[rr_petal_id_max];
 extern char const *RR_PETAL_DESCRIPTIONS[rr_petal_id_max];
 extern struct rr_mob_data RR_MOB_DATA[rr_mob_id_max];
@@ -242,6 +284,7 @@ extern double RR_MOB_WAVE_RARITY_COEFFICIENTS[rr_rarity_id_max + 1];
 extern uint32_t RR_MOB_DIFFICULTY_COEFFICIENTS[rr_mob_id_max];
 extern double RR_HELL_CREEK_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max];
 extern double RR_GARDEN_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max];
+extern double RR_OCEAN_MOB_ID_RARITY_COEFFICIENTS[rr_mob_id_max];
 
 extern uint32_t RR_RARITY_COLORS[rr_rarity_id_max];
 extern char const *RR_RARITY_NAMES[rr_rarity_id_max];
@@ -296,6 +339,8 @@ struct rr_maze_declaration
 
 // RR_DECLARE_MAZE(HELL_CREEK, 54)
 RR_DECLARE_MAZE(HELL_CREEK, 80)
+RR_DECLARE_MAZE(GARDEN, 82)
+RR_DECLARE_MAZE(OCEAN, 82)
 RR_DECLARE_MAZE(BURROW, 4)
 RR_DECLARE_MAZE(PVP, 80)
 
